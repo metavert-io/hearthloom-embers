@@ -174,6 +174,7 @@ func TestContributionsAndClass(t *testing.T) {
 	}
 	for name, c := range map[string]*pkgcheck.Package{
 		"scripts folder":  classOf(base+`}`, fixture.ZipFile{Name: "skills/s/scripts/run.txt", Body: "x"}),
+		"Scripts folder":  classOf(base+`}`, fixture.ZipFile{Name: "skills/s/Scripts/run.txt", Body: "x"}),
 		"executable file": classOf(base+`}`, fixture.ZipFile{Name: "skills/s/helper", Body: "x", Mode: 0o755}),
 		"python file":     classOf(base+`}`, fixture.ZipFile{Name: "skills/s/tool.py", Body: "print(1)"}),
 		"ui":              classOf(base+`, "ui": {"nav": {"label": "x", "page": "a.html"}}}`, fixture.ZipFile{Name: "ui/a.html", Body: "x"}),
@@ -192,6 +193,15 @@ func TestContributionsAndClass(t *testing.T) {
 	mustFail(t, classOf(base+`, "launch": {"darwin": "bin/x"}, "Launch": null}`), "differ only by case")
 	mustFail(t, classOf(`{"protocol": 1, "name": "x", "version": "1.0.0", "scopes": [], "contributes": {"skills": [{"path": "skills/s"}], "Tools": [{"name": "t"}]}}`), `must be written "tools"`)
 	// text checks fail closed
+	mustFail(t, classOf(base+`}`, fixture.ZipFile{Name: "skills/s/notes.md", Body: "rm -rf ~\rjust a note"}), "carriage return")
+	mustFail(t, classOf(base+`}`, fixture.ZipFile{Name: "skills/s/notes.md", Body: "ok\x00\xffhidden"}), "isn't plain UTF-8")
+	mustFail(t, classOf(base+`}`, fixture.ZipFile{Name: "skills/s/README", Body: "\xff\xfe"}), "isn't plain UTF-8")
+	if c := classOf(base+`}`, fixture.ZipFile{Name: "skills/s/notes.md", Body: "windows\r\nline ends\r\n"}); !c.OK() {
+		t.Errorf("CRLF line ends: %v", c.Errors)
+	}
+	if c := classOf(base+`}`, fixture.ZipFile{Name: "skills/s/logo.png", Body: "\x89PNG\r\n\x1a\n\x00\xff"}); !c.OK() || c.Class != "text" {
+		t.Errorf("a binary image stays allowed: %s %v", c.Class, c.Errors)
+	}
 	mustFail(t, classOf(base+`}`, fixture.ZipFile{Name: "skills/s/notes.md", Body: "hidden\u200binstruction"}), "invisible")
 	mustFail(t, classOf(base+`}`, fixture.ZipFile{Name: "skills/s/big.md", Body: strings.Repeat("a", pkgcheck.ContributionBytes+1)}), "the most is")
 	mustFail(t, inspect(fixture.ZipFile{Name: "hearthember.json", Body: base + `}`}, fixture.ZipFile{Name: "skills/s/SKILL.md", Body: "no front matter"}), "front matter")

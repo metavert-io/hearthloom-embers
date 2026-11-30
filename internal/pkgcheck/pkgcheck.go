@@ -774,13 +774,18 @@ func (p *Package) readContributions() {
 				continue
 			}
 			sf := SkillFile{Path: sub, Size: f.Size, SHA256: f.SHA256}
-			if utf8.Valid(f.data) && !bytes.ContainsRune(f.data, 0) {
+			switch {
+			case utf8.Valid(f.data) && !bytes.ContainsRune(f.data, 0):
 				t, ok := textOf("skill file", rel+"/"+sub, f.data)
 				if !ok {
 					continue
 				}
 				sf.Text = t
-			} else {
+			case textNamed(sub):
+				// an agent reads a .md or .txt as text whatever its bytes, so it must pass the text checks
+				p.errf("skill file %s/%s has a text file's name but isn't plain UTF-8 text (or holds a NUL byte)", rel, sub)
+				continue
+			default:
 				sf.Binary = true
 				p.warnf("the skill %s carries a binary file %s (%d bytes) that can't be read as text", rel, sub, f.Size)
 			}
@@ -822,6 +827,24 @@ func frontMatter(text string) (name, desc string) {
 	return field("name"), field("description")
 }
 
+// textExts are the extensions an agent reads as text; a file named so,
+// or with no extension at all, must be plain UTF-8 to be listed.
+var textExts = map[string]bool{
+	"md": true, "markdown": true, "mdx": true, "txt": true, "text": true, "rst": true, "adoc": true,
+	"json": true, "jsonl": true, "yaml": true, "yml": true, "toml": true, "ini": true, "cfg": true,
+	"conf": true, "csv": true, "tsv": true, "xml": true, "html": true, "htm": true, "css": true,
+	"svg": true, "tex": true, "prompt": true,
+}
+
+func textNamed(rel string) bool {
+	base := path.Base(rel)
+	dot := strings.LastIndex(base, ".")
+	if dot <= 0 {
+		return true // README, LICENSE, a dotfile: read as text
+	}
+	return textExts[strings.ToLower(base[dot+1:])]
+}
+
 var codeExts = map[string]bool{
 	"sh": true, "bash": true, "zsh": true, "fish": true, "py": true, "js": true, "mjs": true, "cjs": true,
 	"ts": true, "rb": true, "pl": true, "php": true, "ps1": true, "bat": true, "cmd": true, "exe": true,
@@ -859,7 +882,8 @@ func (p *Package) classify() {
 				continue
 			}
 			ext := strings.ToLower(strings.TrimPrefix(path.Ext(sub), "."))
-			if strings.HasPrefix(sub, "scripts/") || strings.Contains(sub, "/scripts/") || f.Exec || codeExts[ext] {
+			low := strings.ToLower(sub) // Scripts/ is scripts/ on a disk that ignores case
+			if strings.HasPrefix(low, "scripts/") || strings.Contains(low, "/scripts/") || f.Exec || codeExts[ext] {
 				why = append(why, fmt.Sprintf("the skill %s carries something that runs (%s)", s.Path, sub))
 				break
 			}

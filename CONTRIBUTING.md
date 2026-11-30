@@ -63,7 +63,10 @@ and grant the rights in the registry's terms (the site's `/terms/` page).
   node's limits (50 items, 64 KB per file, 200 files and 16 MB per skill),
   and be plain readable UTF-8: no invisible, private-use or
   direction-changing characters (an emoji's own selector and joiner are
-  fine).
+  fine), and no carriage return except before a line feed. A skill may
+  carry a binary file such as an image; it is listed with its size and
+  sha256. A file with a text name (`.md`, `.txt`, `.json` and the like,
+  or no extension) must be text.
 - The package is a plain zip: no links, no paths that leave the package,
   no duplicate names.
 

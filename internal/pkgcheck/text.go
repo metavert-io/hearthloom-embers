@@ -61,9 +61,10 @@ func emojiBase(r rune) bool {
 }
 
 // CheckText reads a contributed text and lists every reason it can't be
-// shown to a reviewer as it is: invalid UTF-8, and characters a reader
-// can't see. What writing needs passes: one emoji presentation selector
-// (U+FE0F) after an emoji, and a zero-width joiner between two emoji.
+// shown to a reviewer as it is: invalid UTF-8, characters a reader can't
+// see, and a carriage return anywhere but before a line feed. What
+// writing needs passes: one emoji presentation selector (U+FE0F) after an
+// emoji, and a zero-width joiner between two emoji.
 func CheckText(b []byte) []TextProblem {
 	var out []TextProblem
 	if !utf8.Valid(b) {
@@ -79,16 +80,20 @@ func CheckText(b []byte) []TextProblem {
 			col = 0
 			continue
 		}
-		why := unseen(r)
-		if why == "" {
-			continue
-		}
 		prev, next := rune(0), rune(0)
 		if i > 0 {
 			prev = rs[i-1]
 		}
 		if i+1 < len(rs) {
 			next = rs[i+1]
+		}
+		why := unseen(r)
+		if r == '\r' && next != '\n' {
+			// a terminal moves back to the line's start and writes over what came before
+			why = "a carriage return that doesn't end a line (it can hide text on a terminal)"
+		}
+		if why == "" {
+			continue
 		}
 		if r == 0xfe0f && emojiBase(prev) && next != 0xfe0f && unseen(next) != "a variation selector" {
 			continue
