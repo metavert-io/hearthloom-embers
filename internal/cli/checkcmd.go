@@ -177,7 +177,7 @@ from its source.url, checks its sha256 and size, and saves it as
 	if *packages == "" {
 		return usageErr("--packages is required")
 	}
-	rep, err := check.Run(check.Options{RepoDir: *repo})
+	rep, err := check.Run(check.Options{RepoDir: *repo, SkipPackages: true})
 	if err != nil {
 		return err
 	}

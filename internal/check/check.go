@@ -31,6 +31,7 @@ type Options struct {
 	InspectAll       bool     // inspect every version's package, not just new and changed ones
 	Only             []string // name@version: inspect and review just these (approve)
 	RequireApprovals bool     // every listed version must carry valid approvals
+	SkipPackages     bool     // inspect no package (hlreg fetch, which is about to download them)
 	AuthorID         int64    // the pull request author's GitHub numeric id
 	AuthorLogin      string
 	AuthorCreatedAt  string // RFC 3339, when GitHub says the account was made
@@ -423,6 +424,9 @@ func (c *checker) names() {
 }
 
 func (c *checker) wanted(v *Version) bool {
+	if c.opts.SkipPackages {
+		return false
+	}
 	if len(c.opts.Only) > 0 {
 		for _, k := range c.opts.Only {
 			if k == v.Key() {
