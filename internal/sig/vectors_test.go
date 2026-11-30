@@ -295,6 +295,26 @@ func TestEnvelopeRefusesTamperAndUntrusted(t *testing.T) {
 	if _, err := sig.OpenEnvelope(wrongType, sig.TypeSnapshot, []ed25519.PublicKey{sig.Public(k)}, &v); err == nil {
 		t.Fatal("accepted a payload whose type isn't the signed type")
 	}
+	// the site serves these files as they are: a node must read the payload verified here
+	trusted := []ed25519.PublicKey{sig.Public(k)}
+	// a second "payload" before the signed one: Go reads the last, a first-key parser the other
+	twoPayloads := bytes.Replace(file, []byte("{"), []byte(`{"payload": "{\"type\":\"hearth-registry-keys.v1\",\"version\":9}",`), 1)
+	for name, raw := range map[string][]byte{
+		"duplicate payload": twoPayloads,
+		"trailing document": append(append([]byte{}, file...), []byte(`{"payload":"x"}`)...),
+		"case variant":      bytes.Replace(file, []byte(`"payload"`), []byte(`"Payload"`), 1),
+	} {
+		if _, err := sig.OpenEnvelope(raw, sig.TypeKeys, trusted, &v); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	dupInPayload, _ := sig.SealEnvelope(sig.TypeKeys, `{"type":"hearth-registry-keys.v1","version":1,"version":2}`, k).Marshal()
+	if _, err := sig.OpenEnvelope(dupInPayload, sig.TypeKeys, trusted, &v); err == nil || !bytes.Contains([]byte(err.Error()), []byte("twice")) {
+		t.Errorf("duplicate key in the payload: %v", err)
+	}
+	if _, err := sig.OpenEnvelope(twoPayloads, sig.TypeKeys, trusted, &v); err == nil || !bytes.Contains([]byte(err.Error()), []byte("twice")) {
+		t.Errorf("two payloads: %v", err)
+	}
 }
 
 func TestTimesAndHelpers(t *testing.T) {

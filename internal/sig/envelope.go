@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+
+	"github.com/metavert-io/hearthloom-embers/internal/jsonx"
 )
 
 // Envelope wraps keys.json, snapshot.json and revocations.json:
@@ -44,13 +46,14 @@ func (e Envelope) Marshal() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// ParseEnvelope reads an envelope file. It doesn't look inside the
-// payload: verify first, then parse (OpenEnvelope does both in order).
+// ParseEnvelope reads an envelope file: one document, no duplicate keys
+// and no unknown fields, since the site serves these files as they are and
+// a node's parser must read the same payload this one verified. It doesn't
+// look inside the payload: verify first, then parse (OpenEnvelope does
+// both in order).
 func ParseEnvelope(raw []byte) (Envelope, error) {
 	var env Envelope
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&env); err != nil {
+	if err := jsonx.Strict(raw, &env); err != nil {
 		return env, fmt.Errorf("not a signed registry file: %w", err)
 	}
 	if env.Payload == "" {
@@ -89,7 +92,7 @@ func OpenEnvelope(raw []byte, typ string, trusted []ed25519.PublicKey, v any) ([
 	if len(by) == 0 {
 		return nil, fmt.Errorf("no valid signature by a trusted key (%d signature(s) present)", len(env.Signatures))
 	}
-	if err := json.Unmarshal([]byte(env.Payload), v); err != nil {
+	if err := jsonx.Lenient([]byte(env.Payload), v); err != nil {
 		return nil, fmt.Errorf("payload doesn't parse: %w", err)
 	}
 	var head struct {
@@ -109,5 +112,5 @@ func PeekPayload(raw []byte, v any) error {
 	if err != nil {
 		return err
 	}
-	return json.Unmarshal([]byte(env.Payload), v)
+	return jsonx.Lenient([]byte(env.Payload), v)
 }

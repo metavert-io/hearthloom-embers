@@ -187,6 +187,10 @@ func TestContributionsAndClass(t *testing.T) {
 	if c := classOf(base + `, "ui": null}`); c.Class != "text" {
 		t.Errorf("ui: null should read as no ui, got %s (%v)", c.Class, c.CodeReasons)
 	}
+	// a field in another case would hide a code block from Go's decoder, never from a node's
+	mustFail(t, classOf(base+`, "tools": [{"name": "t"}], "Tools": null}`), "differ only by case")
+	mustFail(t, classOf(base+`, "launch": {"darwin": "bin/x"}, "Launch": null}`), "differ only by case")
+	mustFail(t, classOf(`{"protocol": 1, "name": "x", "version": "1.0.0", "scopes": [], "contributes": {"skills": [{"path": "skills/s"}], "Tools": [{"name": "t"}]}}`), `must be written "tools"`)
 	// text checks fail closed
 	mustFail(t, classOf(base+`}`, fixture.ZipFile{Name: "skills/s/notes.md", Body: "hidden\u200binstruction"}), "invisible")
 	mustFail(t, classOf(base+`}`, fixture.ZipFile{Name: "skills/s/big.md", Body: strings.Repeat("a", pkgcheck.ContributionBytes+1)}), "the most is")
