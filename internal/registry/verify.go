@@ -60,13 +60,20 @@ func OpenKeys(raw []byte, trustedRoots []KeyEntry, registryURL string) (*KeysPay
 	if !exp.After(Now()) {
 		return nil, fmt.Errorf("keys.json expired at %s: sign a new one with the root key", kp.Expires)
 	}
-	for role, list := range map[string][]KeyEntry{"root": kp.Root, "approval": kp.Approval, "snapshot": kp.Snapshot} {
+	for role, list := range map[string][]KeyEntry{"root": kp.Root, "retiredRoot": kp.RetiredRoot, "approval": kp.Approval, "snapshot": kp.Snapshot} {
 		if _, err := parseKeys(list); err != nil {
 			return nil, fmt.Errorf("keys.json %s: %v", role, err)
 		}
 	}
 	if len(kp.Root) == 0 || len(kp.Approval) == 0 || len(kp.Snapshot) == 0 {
 		return nil, errors.New("keys.json must list at least one root, approval and snapshot key")
+	}
+	for _, old := range kp.RetiredRoot {
+		for _, k := range kp.Root {
+			if k.KeyID == old.KeyID {
+				return nil, fmt.Errorf("keys.json lists %s as both a root and a retired root", k.KeyID)
+			}
+		}
 	}
 	return &kp, nil
 }
@@ -94,14 +101,16 @@ func (c Config) CounterSignKey(kp *KeysPayload) (KeyEntry, error) {
 }
 
 // VerifyRelease checks a version's publisher signature over the release
-// payload rebuilt from its record. It returns the key it verified under.
+// payload rebuilt from its record. It returns the key it verified under;
+// for a retired key the caller checks RetiredBefore against the time the
+// version was (or would be) published.
 func (r *Repo) VerifyRelease(name, version string) (PublisherKey, ed25519.PublicKey, error) {
 	e := r.Embers[name]
 	if e == nil || e.Versions[version] == nil {
 		return PublisherKey{}, nil, fmt.Errorf("no release %s %s", name, version)
 	}
 	rel := e.Versions[version].Release
-	key, pub, revoked, err := PublisherKeyFor(r.Publishers[rel.Publisher], rel.Signature.KeyID, rel.PublishedAt)
+	key, pub, _, revoked, err := PublisherKeyFor(r.Publishers[rel.Publisher], rel.Signature.KeyID)
 	if err != nil {
 		return key, nil, err
 	}

@@ -219,10 +219,8 @@ func Load(opts check.Options) (*Model, error) {
 
 func listed(cfg registry.Config, v *check.Version) *Listed {
 	rel := v.Release
-	published := rel.PublishedAt
-	if published == "" && len(v.Approvals.Public) > 0 {
-		published = v.Approvals.Public[0].ApprovedAt
-	}
+	// a version is published when the registry approves it
+	published := v.PublishedAt()
 	var cs *registry.Countersign
 	if v.Approvals.V1Current && v.ApprovalFile != nil {
 		cs = v.ApprovalFile.Countersign

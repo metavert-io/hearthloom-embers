@@ -149,6 +149,11 @@ func Version(b *strings.Builder, rep *check.Report, v *check.Version) {
 	}
 	fmt.Fprintf(b, "| Publisher signature | %s |\n", sigLine)
 	fmt.Fprintf(b, "| Approvals | %s |\n", approvalLine(v))
+	if at := v.PublishedAt(); at != "" {
+		fmt.Fprintf(b, "| Published | %s (its approval; nodes see this as publishedAt) |\n", at)
+	} else {
+		b.WriteString("| Published | not yet: a version is published when it is approved |\n")
+	}
 	if v.Removal != nil {
 		fmt.Fprintf(b, "| Removed | %s: %s |\n", v.Removal.Action, inline(v.Removal.Reason))
 	}

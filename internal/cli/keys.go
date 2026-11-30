@@ -166,14 +166,17 @@ Writes registry/keys.json: the root, approval and snapshot public keys,
 signed by every --root key, with version one more than the file it
 replaces. registry.json's rootKeys are set to the roots it lists, and its
 counterSignKeyId to the first approval key unless it already names one.
-To rotate the root, pass the old and new root files and --drop-root the
-old one's key id: the new file lists only the new root, signed by both.`)
+
+To rotate the root, pass both root files and name the outgoing one with
+--retired-root <its public key>: the new list names only the new root under
+"root" and the outgoing one under "retiredRoot", and is signed by both. A
+node that trusted the old root verifies it, then trusts only the new one.`)
 	repo := fs.String("repo", ".", "the registry repository")
-	var roots, approval, snapshot, drop multi
+	var roots, approval, snapshot, retired multi
 	fs.Var(&roots, "root", "a root key's seed file (repeatable)")
 	fs.Var(&approval, "approval", "an approval public key, base64 (repeatable)")
 	fs.Var(&snapshot, "snapshot", "a snapshot public key, base64 (repeatable)")
-	fs.Var(&drop, "drop-root", "key id of a root that signs this file but isn't listed in it (repeatable)")
+	fs.Var(&retired, "retired-root", "public key (base64) of an outgoing root: it signs this list and is listed only under retiredRoot (repeatable; its key file must be among --root)")
 	expires := fs.String("expires", "365d", "how long keys.json stays valid")
 	asJSON := fs.Bool("json", false, "print the payload as JSON")
 	if _, err := parse(fs, args); err != nil {
@@ -195,12 +198,17 @@ old one's key id: the new file lists only the new root, signed by both.`)
 	if err := jsonx.Strict(cfgRaw, &cfg); err != nil {
 		return fmt.Errorf("%s: %v", registry.ConfigFile, err)
 	}
+	retiredEntries, err := entries(retired)
+	if err != nil {
+		return fmt.Errorf("--retired-root: %v", err)
+	}
+	isRetired := map[string]bool{}
+	for _, r := range retiredEntries {
+		isRetired[r.KeyID] = true
+	}
 	var signers []ed25519.PrivateKey
 	var rootPubs []string
-	dropped := map[string]bool{}
-	for _, d := range drop {
-		dropped[d] = true
-	}
+	signing := map[string]bool{}
 	for _, p := range roots {
 		k, err := readRootKey(p)
 		if err != nil {
@@ -208,8 +216,14 @@ old one's key id: the new file lists only the new root, signed by both.`)
 		}
 		signers = append(signers, k)
 		pub := sig.Public(k)
-		if !dropped[sig.KeyID(pub)] {
+		signing[sig.KeyID(pub)] = true
+		if !isRetired[sig.KeyID(pub)] {
 			rootPubs = append(rootPubs, sig.EncodePublicKey(pub))
+		}
+	}
+	for id := range isRetired {
+		if !signing[id] {
+			return usageErr("the retired root %s must sign its replacement: pass its key file with --root too", id)
 		}
 	}
 	rootEntries, err := entries(rootPubs)
@@ -217,7 +231,7 @@ old one's key id: the new file lists only the new root, signed by both.`)
 		return err
 	}
 	if len(rootEntries) == 0 {
-		return usageErr("every root was dropped: keys.json must list at least one")
+		return usageErr("every root is retired: keys.json must list at least one")
 	}
 	appr, err := entries(approval)
 	if err != nil {
@@ -240,7 +254,7 @@ old one's key id: the new file lists only the new root, signed by both.`)
 	kp := registry.KeysPayload{
 		Type: sig.TypeKeys, Registry: cfg.URL, Version: version,
 		IssuedAt: sig.FormatTime(now), Expires: sig.FormatTime(now.Add(ttl)),
-		Root: rootEntries, Approval: appr, Snapshot: snap,
+		Root: rootEntries, RetiredRoot: retiredEntries, Approval: appr, Snapshot: snap,
 	}
 	payload, err := jsonx.Compact(kp)
 	if err != nil {

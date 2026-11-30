@@ -156,7 +156,7 @@ func TestApprovalsAndReleasesAreNotThePublishersToChange(t *testing.T) {
 	git(t, r.Dir, "checkout", "-q", "--", ".")
 	// a merged release record never changes, whoever asks
 	rel := r.AddRelease("notes-helper", "1.0.0", []string{}, fixture.TextPackage("notes-helper", "1.0.0"))
-	rel.PublishedAt = "2026-01-01T00:00:00Z"
+	rel.Source.URL = "https://code.example/elsewhere.zip"
 	r.WriteJSON(registry.ReleasePath("notes-helper", "1.0.0"), rel)
 	wantError(t, run(t, r, check.Options{BaseRev: sha, AuthorID: r.MaintainerID}), "a merged release record can't change")
 }
@@ -287,4 +287,54 @@ func TestUnknownFilesAndDuplicateKeys(t *testing.T) {
 	rep := run(t, r, check.Options{})
 	wantError(t, rep, "no registry file belongs here")
 	wantError(t, rep, "appears twice")
+}
+
+func TestRootRotation(t *testing.T) {
+	r, sha := base(t)
+	oldRoot, newRoot := r.Root, fixture.Key("new-root")
+	// the rotation: the new list names only the new root, retires the old
+	// one, and is signed by both; registry.json pins the new root
+	r.SignKeysWith(2, []registry.KeyEntry{fixture.Entry(newRoot)}, []registry.KeyEntry{fixture.Entry(oldRoot)}, oldRoot, newRoot)
+	cfg := r.Config
+	cfg.RootKeys = []registry.KeyEntry{fixture.Entry(newRoot)}
+	r.WriteJSON(registry.ConfigFile, cfg)
+	rep := run(t, r, check.Options{BaseRev: sha, AuthorID: r.MaintainerID, RequireApprovals: true})
+	wantClean(t, rep) // verified against the base's pin: the old root
+	if len(rep.Keys.RetiredRoot) != 1 || rep.Keys.Root[0].KeyID != fixture.Entry(newRoot).KeyID {
+		t.Fatalf("rotated keys: %+v", rep.Keys)
+	}
+	git(t, r.Dir, "commit", "-q", "-am", "rotate the root")
+	rotated := git(t, r.Dir, "rev-parse", "HEAD")
+	// afterwards a list the old root signs alone counts for nothing
+	r.SignKeysWith(3, []registry.KeyEntry{fixture.Entry(oldRoot)}, nil, oldRoot)
+	cfg.RootKeys = []registry.KeyEntry{fixture.Entry(oldRoot)}
+	r.WriteJSON(registry.ConfigFile, cfg)
+	wantError(t, run(t, r, check.Options{BaseRev: rotated, AuthorID: r.MaintainerID}), "no valid signature by a trusted key")
+	// a rotation that isn't signed by the outgoing root fails against the old pin
+	r2, sha2 := base(t)
+	r2.SignKeysWith(2, []registry.KeyEntry{fixture.Entry(newRoot)}, []registry.KeyEntry{fixture.Entry(r2.Root)}, newRoot)
+	cfg2 := r2.Config
+	cfg2.RootKeys = []registry.KeyEntry{fixture.Entry(newRoot)}
+	r2.WriteJSON(registry.ConfigFile, cfg2)
+	wantError(t, run(t, r2, check.Options{BaseRev: sha2, AuthorID: r2.MaintainerID}), "no valid signature by a trusted key")
+}
+
+func TestRetiredPublisherKeyCountsOnlyBeforeItRetired(t *testing.T) {
+	r, _ := base(t)
+	rel := r.AddRelease("notes-helper", "1.1.0", nil, fixture.TextPackage("notes-helper", "1.1.0"))
+	r.Approve(rel, "text") // approved 30 minutes ago
+	alice := r.Alice
+	retire := func(at time.Time) {
+		r.WriteJSON(registry.PublisherPath("alice"), registry.Publisher{Handle: "alice", DisplayName: "Alice",
+			Keys:        []registry.PublisherKey{{KeyID: sig.KeyID(sig.Public(fixture.Key("alice-2"))), Alg: "ed25519", PublicKey: sig.EncodePublicKey(sig.Public(fixture.Key("alice-2")))}},
+			RetiredKeys: []registry.PublisherKey{{KeyID: sig.KeyID(sig.Public(alice)), Alg: "ed25519", PublicKey: sig.EncodePublicKey(sig.Public(alice)), RetiredAt: sig.FormatTime(at)}},
+			Identity:    registry.Identity{GitHub: &registry.GitHubIdentity{ID: r.AliceGitHubID, Login: "alice"}}})
+	}
+	retire(r.Now) // retired after it was approved: still counts
+	wantClean(t, run(t, r, check.Options{RequireApprovals: true}))
+	retire(r.Now.Add(-2 * time.Hour)) // retired before the approval: no longer
+	wantError(t, run(t, r, check.Options{}), "was retired at")
+	// an unapproved version signed with a retired key is refused too
+	r.AddRelease("notes-helper", "1.2.0", nil, fixture.TextPackage("notes-helper", "1.2.0"))
+	wantError(t, run(t, r, check.Options{}), "embers/notes-helper/1.2.0/release.json: key")
 }

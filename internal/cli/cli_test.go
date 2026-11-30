@@ -185,6 +185,21 @@ func TestKeyCeremonyEndToEnd(t *testing.T) {
 	if !strings.Contains(te.out.String(), "version 2") {
 		t.Fatalf("second sign: %s", te.out.String())
 	}
+	// a root rotation: the new list names only the new root, retires the
+	// old one, is signed by both, and registry.json pins the new root
+	newRootPath := filepath.Join(t.TempDir(), "root2.key")
+	te.run("keys", "root-init", "--out", newRootPath, "--json")
+	oldPub := pubOf(t, rootPath)
+	if code := te.run("keys", "sign", "--repo", r.Dir, "--root", rootPath, "--root", newRootPath, "--retired-root", oldPub,
+		"--approval", apprPub, "--snapshot", snapPub, "--json"); code != 0 {
+		t.Fatal(te.errb.String())
+	}
+	if !strings.Contains(te.out.String(), `"retiredRoot"`) || !strings.Contains(te.out.String(), `"version": 3`) {
+		t.Fatalf("rotation: %s", te.out.String())
+	}
+	if code := te.run("keys", "sign", "--repo", r.Dir, "--root", newRootPath, "--retired-root", oldPub, "--approval", apprPub, "--snapshot", snapPub); code != 2 {
+		t.Fatal("a retired root that doesn't sign was accepted")
+	}
 	// revocations, then a check that passes with the new keys
 	te.vars["APPROVAL_KEY"] = apprSeed
 	if code := te.run("revocations", "sign", "--repo", r.Dir); code != 0 {
@@ -210,6 +225,19 @@ func TestKeyCeremonyEndToEnd(t *testing.T) {
 		t.Fatal("an unapproved version passed --require-approvals")
 	}
 	_ = snapSeed
+}
+
+func pubOf(t *testing.T, path string) string {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	k, err := sig.ParseSeed(string(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sig.EncodePublicKey(sig.Public(k))
 }
 
 func TestParseDuration(t *testing.T) {

@@ -337,14 +337,6 @@ func (r *Repo) validateRelease(name, ver string, e *EmberEntry, v *VersionEntry)
 	if !strings.HasPrefix(rel.Signature.KeyID, "ed25519:") || rel.Signature.Sig == "" {
 		r.problem(f, "signature must carry a keyId and a sig")
 	}
-	if rel.PublishedAt != "" {
-		t, err := sig.ParseTime(rel.PublishedAt)
-		if err != nil {
-			r.problem(f, "publishedAt: %v", err)
-		} else if t.After(Now().Add(clockSkew)) {
-			r.problem(f, "publishedAt is in the future")
-		}
-	}
 	if err := HTTPSURL(rel.Source.URL); err != nil {
 		r.problem(f, "source.url: %v", err)
 	}
@@ -461,35 +453,47 @@ func (r *Repo) Removal(name, version, sha string) *Removal {
 }
 
 // PublisherKeyFor finds the key a release names among a publisher's keys:
-// an active key, or a retired one retired after the release was
-// published. A revoked key is returned with revoked = true.
-func PublisherKeyFor(p *Publisher, keyID, publishedAt string) (key PublisherKey, pub ed25519.PublicKey, revoked bool, err error) {
+// an active key, a retired one (retired = true; whether it still counts
+// depends on when the release was published — RetiredBefore), or a revoked
+// one (revoked = true: it verifies nothing).
+func PublisherKeyFor(p *Publisher, keyID string) (key PublisherKey, pub ed25519.PublicKey, retired, revoked bool, err error) {
 	if p == nil {
-		return key, nil, false, fmt.Errorf("no publisher record")
+		return key, nil, false, false, fmt.Errorf("no publisher record")
 	}
-	for _, k := range p.RevokedKeys {
-		if k.KeyID == keyID {
-			pk, err := sig.ParsePublicKey(k.PublicKey)
-			return k, pk, true, err
+	find := func(list []PublisherKey) (PublisherKey, bool) {
+		for _, k := range list {
+			if k.KeyID == keyID {
+				return k, true
+			}
 		}
+		return PublisherKey{}, false
 	}
-	for _, k := range p.Keys {
-		if k.KeyID == keyID {
-			pk, err := sig.ParsePublicKey(k.PublicKey)
-			return k, pk, false, err
-		}
-	}
-	for _, k := range p.RetiredKeys {
-		if k.KeyID != keyID {
-			continue
-		}
-		retired, err1 := sig.ParseTime(k.RetiredAt)
-		published, err2 := sig.ParseAnyTime(publishedAt)
-		if err1 != nil || err2 != nil || !published.Before(retired) {
-			return k, nil, false, fmt.Errorf("key %s was retired at %s, before this release was published", keyID, k.RetiredAt)
-		}
+	if k, ok := find(p.RevokedKeys); ok {
 		pk, err := sig.ParsePublicKey(k.PublicKey)
-		return k, pk, false, err
+		return k, pk, false, true, err
 	}
-	return key, nil, false, fmt.Errorf("publisher %s has no key %s", p.Handle, keyID)
+	if k, ok := find(p.Keys); ok {
+		pk, err := sig.ParsePublicKey(k.PublicKey)
+		return k, pk, false, false, err
+	}
+	if k, ok := find(p.RetiredKeys); ok {
+		pk, err := sig.ParsePublicKey(k.PublicKey)
+		return k, pk, true, false, err
+	}
+	return key, nil, false, false, fmt.Errorf("publisher %s has no key %s", p.Handle, keyID)
+}
+
+// RetiredBefore says why a retired key no longer counts for a release
+// published at `published` (the approval time), or "" when it does: a key
+// retired in good standing keeps verifying what was published before it
+// was retired.
+func RetiredBefore(k PublisherKey, published time.Time) string {
+	retired, err := sig.ParseTime(k.RetiredAt)
+	if err != nil {
+		return fmt.Sprintf("key %s has no readable retiredAt", k.KeyID)
+	}
+	if !published.Before(retired) {
+		return fmt.Sprintf("key %s was retired at %s, before this version was published (%s)", k.KeyID, k.RetiredAt, sig.FormatTime(published))
+	}
+	return ""
 }

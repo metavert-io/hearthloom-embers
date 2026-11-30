@@ -141,6 +141,20 @@ func New(dir string) *Registry {
 	return r
 }
 
+// SignKeysWith writes registry/keys.json at a version, listing roots and
+// retired roots, signed by the given keys.
+func (r *Registry) SignKeysWith(version int64, roots, retired []registry.KeyEntry, signers ...ed25519.PrivateKey) {
+	kp := registry.KeysPayload{
+		Type: sig.TypeKeys, Registry: URL, Version: version,
+		IssuedAt: sig.FormatTime(r.Now.Add(-time.Hour)), Expires: sig.FormatTime(r.Now.Add(365 * 24 * time.Hour)),
+		Root: roots, RetiredRoot: retired, Approval: []registry.KeyEntry{Entry(r.Approval)},
+		Snapshot: []registry.KeyEntry{Entry(r.Snapshot)},
+	}
+	payload, _ := jsonx.Compact(kp)
+	out, _ := sig.SealEnvelope(sig.TypeKeys, string(payload), signers...).Marshal()
+	r.Write(registry.KeysFile, out)
+}
+
 // SignKeys writes registry/keys.json signed by the root.
 func (r *Registry) SignKeys() {
 	kp := registry.KeysPayload{
@@ -211,9 +225,8 @@ func (r *Registry) AddRelease(name, version string, scopes []string, pkg []byte)
 	rel := registry.Release{
 		Name: name, Version: version, Protocol: 1, Scopes: scopes, Publisher: "alice",
 		ArtifactSHA256: sha, ArtifactSize: int64(len(pkg)),
-		Signature:   registry.Signature{Alg: "ed25519", KeyID: sig.KeyID(sig.Public(r.Alice))},
-		PublishedAt: sig.FormatTime(r.Now.Add(-time.Hour)),
-		Source:      registry.Source{Repository: "https://code.example/" + name, Commit: "0123456789abcdef0123456789abcdef01234567", URL: "https://code.example/" + name + "/" + version + ".zip"},
+		Signature: registry.Signature{Alg: "ed25519", KeyID: sig.KeyID(sig.Public(r.Alice))},
+		Source:    registry.Source{Repository: "https://code.example/" + name, Commit: "0123456789abcdef0123456789abcdef01234567", URL: "https://code.example/" + name + "/" + version + ".zip"},
 	}
 	rel.Signature.Sig = sig.Sign(r.Alice, []byte(sig.ReleasePayload(name, version, 1, scopes, sha, "alice")))
 	r.WriteJSON(registry.ReleasePath(name, version), rel)

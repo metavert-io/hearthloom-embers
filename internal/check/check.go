@@ -61,6 +61,19 @@ type Version struct {
 // Key is name@version.
 func (v *Version) Key() string { return v.Name + "@" + v.Version }
 
+// PublishedAt is when the version was published: the earliest of its valid
+// public approvals ("" when it has none). Every record nodes read carries
+// it as publishedAt.
+func (v *Version) PublishedAt() string {
+	out := ""
+	for _, a := range v.Approvals.Public {
+		if out == "" || a.ApprovedAt < out {
+			out = a.ApprovedAt
+		}
+	}
+	return out
+}
+
 // FileChange is a source file the pull request changed.
 type FileChange struct {
 	Path     string
@@ -501,6 +514,24 @@ func (c *checker) versions() {
 				}
 				if v.Approvals.V1 && !v.Approvals.V1Current {
 					c.warnf(registry.ApprovalPath(name, ver), "the countersign isn't by the counterSign key, so older nodes won't see this version as approved: approve it again")
+				}
+			}
+			// a retired key counts only for what was published before it retired
+			if v.SigErr == "" {
+				if k, _, retired, _, _ := registry.PublisherKeyFor(c.head.Publishers[ve.Release.Publisher], ve.Release.Signature.KeyID); retired {
+					published := registry.Now()
+					if at := v.PublishedAt(); at != "" {
+						published, _ = sig.ParseTime(at)
+					}
+					if why := registry.RetiredBefore(k, published); why != "" {
+						v.SigErr = why
+						v.Approvals = registry.ApprovalStatus{}
+						if v.Removal != nil {
+							c.warnf(relPath, "%s (it is %s, so it isn't listed)", why, v.Removal.Action)
+						} else {
+							c.errf(relPath, "%s", why)
+						}
+					}
 				}
 			}
 			blocked := v.Removal != nil && v.Removal.Action == "blocked"

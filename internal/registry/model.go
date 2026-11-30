@@ -92,7 +92,9 @@ type Ember struct {
 }
 
 // Release is embers/<name>/<version>/release.json: the record the
-// publisher signed, and where the bytes come from.
+// publisher signed, and where the bytes come from. It has no publishedAt:
+// a version is published when the registry approves it, and the record
+// nodes read carries that time (the v2 approval's approvedAt).
 type Release struct {
 	Name           string    `json:"name"`
 	Version        string    `json:"version"`
@@ -102,7 +104,6 @@ type Release struct {
 	ArtifactSHA256 string    `json:"artifactSha256"`
 	ArtifactSize   int64     `json:"artifactSize"`
 	Signature      Signature `json:"signature"`
-	PublishedAt    string    `json:"publishedAt,omitempty"`
 	Source         Source    `json:"source"`
 }
 
@@ -171,8 +172,11 @@ type KeysPayload struct {
 	IssuedAt string     `json:"issuedAt"`
 	Expires  string     `json:"expires"`
 	Root     []KeyEntry `json:"root"`
-	Approval []KeyEntry `json:"approval"`
-	Snapshot []KeyEntry `json:"snapshot"`
+	// RetiredRoot names the outgoing root of a rotation: it signs this list
+	// (beside the new root) and counts for nothing after it.
+	RetiredRoot []KeyEntry `json:"retiredRoot,omitempty"`
+	Approval    []KeyEntry `json:"approval"`
+	Snapshot    []KeyEntry `json:"snapshot"`
 }
 
 // SnapshotPayload is snapshot.json's payload.
