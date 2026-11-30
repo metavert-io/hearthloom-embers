@@ -1,0 +1,35 @@
+{
+  "note": "Signed registry files: each signature covers \"hearth-registry-signed.v1\\n<type>\\n<payload>\" with no newline added. TEST ONLY: deterministic keys made from a label; never use them for anything real.",
+  "cases": [
+    {
+      "label": "keys.json, signed by the root",
+      "type": "hearth-registry-keys.v1",
+      "payload": "{\"approval\":[{\"keyId\":\"ed25519:PWEHbtQLaXp3spi5QYrF\",\"publicKey\":\"blH46ghZjoGy/p39UeAA7PALxBvHuJzjSqeUEiIWppo=\"}],\"expires\":\"2027-12-01T00:00:00Z\",\"issuedAt\":\"2026-12-01T00:00:00Z\",\"registry\":\"https://registry.example\",\"root\":[{\"keyId\":\"ed25519:1zGCPgNXUGXZMTn8oyb-\",\"publicKey\":\"B9wsuiwPhcI5RyGKB8/mlOuxCe+xJZsu5j1qDdPJoOw=\"}],\"snapshot\":[{\"keyId\":\"ed25519:T2C9PszZxKCDFvCzmw9o\",\"publicKey\":\"/3Dimh8Uo7zSJQUOHchjRGOZANL2Bw66JLBAlmhXcR0=\"}],\"type\":\"hearth-registry-keys.v1\",\"version\":1}",
+      "signedBytes": "hearth-registry-signed.v1\nhearth-registry-keys.v1\n{\"approval\":[{\"keyId\":\"ed25519:PWEHbtQLaXp3spi5QYrF\",\"publicKey\":\"blH46ghZjoGy/p39UeAA7PALxBvHuJzjSqeUEiIWppo=\"}],\"expires\":\"2027-12-01T00:00:00Z\",\"issuedAt\":\"2026-12-01T00:00:00Z\",\"registry\":\"https://registry.example\",\"root\":[{\"keyId\":\"ed25519:1zGCPgNXUGXZMTn8oyb-\",\"publicKey\":\"B9wsuiwPhcI5RyGKB8/mlOuxCe+xJZsu5j1qDdPJoOw=\"}],\"snapshot\":[{\"keyId\":\"ed25519:T2C9PszZxKCDFvCzmw9o\",\"publicKey\":\"/3Dimh8Uo7zSJQUOHchjRGOZANL2Bw66JLBAlmhXcR0=\"}],\"type\":\"hearth-registry-keys.v1\",\"version\":1}",
+      "seed": "TuayvO5WPnorxVMS3SzCqc/Wj1gfY9zBSXuM2V35U1w=",
+      "keyId": "ed25519:1zGCPgNXUGXZMTn8oyb-",
+      "sig": "U3TIeWRyJSut/8wV8bcXufKvpiFVdtkM791JO5VeAX8+2vc/CsGEPfC4s00knLASByAtOGN0B+dwJXHV6KAmDA==",
+      "file": "{\n  \"payload\": \"{\\\"approval\\\":[{\\\"keyId\\\":\\\"ed25519:PWEHbtQLaXp3spi5QYrF\\\",\\\"publicKey\\\":\\\"blH46ghZjoGy/p39UeAA7PALxBvHuJzjSqeUEiIWppo=\\\"}],\\\"expires\\\":\\\"2027-12-01T00:00:00Z\\\",\\\"issuedAt\\\":\\\"2026-12-01T00:00:00Z\\\",\\\"registry\\\":\\\"https://registry.example\\\",\\\"root\\\":[{\\\"keyId\\\":\\\"ed25519:1zGCPgNXUGXZMTn8oyb-\\\",\\\"publicKey\\\":\\\"B9wsuiwPhcI5RyGKB8/mlOuxCe+xJZsu5j1qDdPJoOw=\\\"}],\\\"snapshot\\\":[{\\\"keyId\\\":\\\"ed25519:T2C9PszZxKCDFvCzmw9o\\\",\\\"publicKey\\\":\\\"/3Dimh8Uo7zSJQUOHchjRGOZANL2Bw66JLBAlmhXcR0=\\\"}],\\\"type\\\":\\\"hearth-registry-keys.v1\\\",\\\"version\\\":1}\",\n  \"signatures\": [\n    {\n      \"keyId\": \"ed25519:1zGCPgNXUGXZMTn8oyb-\",\n      \"sig\": \"U3TIeWRyJSut/8wV8bcXufKvpiFVdtkM791JO5VeAX8+2vc/CsGEPfC4s00knLASByAtOGN0B+dwJXHV6KAmDA==\"\n    }\n  ]\n}\n"
+    },
+    {
+      "label": "snapshot.json, signed by a snapshot key",
+      "type": "hearth-registry-snapshot.v1",
+      "payload": "{\"expires\":\"2025-12-08T12:00:00Z\",\"files\":{\"embers/test-ember\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"embers/test-ember/1.2.0\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"index\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"keys.json\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"publishers/alice\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\"},\"issuedAt\":\"2025-12-01T12:00:00Z\",\"registry\":\"https://registry.example\",\"type\":\"hearth-registry-snapshot.v1\",\"version\":1764590400}",
+      "signedBytes": "hearth-registry-signed.v1\nhearth-registry-snapshot.v1\n{\"expires\":\"2025-12-08T12:00:00Z\",\"files\":{\"embers/test-ember\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"embers/test-ember/1.2.0\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"index\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"keys.json\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\",\"publishers/alice\":\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\"},\"issuedAt\":\"2025-12-01T12:00:00Z\",\"registry\":\"https://registry.example\",\"type\":\"hearth-registry-snapshot.v1\",\"version\":1764590400}",
+      "seed": "Dghia6FKD+gQni5NbmmfF63B/346bQbRUSusdFKN4r8=",
+      "keyId": "ed25519:T2C9PszZxKCDFvCzmw9o",
+      "sig": "fL2Kt8OTmCGSeDn4ZL5EyQIfOk/VTTVMO9k74wI0sJEO2GQYsbfNTZdEO+K5eD8Q7T4JtIbRGXKlLy9UJybBDQ==",
+      "file": "{\n  \"payload\": \"{\\\"expires\\\":\\\"2025-12-08T12:00:00Z\\\",\\\"files\\\":{\\\"embers/test-ember\\\":\\\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\\\",\\\"embers/test-ember/1.2.0\\\":\\\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\\\",\\\"index\\\":\\\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\\\",\\\"keys.json\\\":\\\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\\\",\\\"publishers/alice\\\":\\\"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\\\"},\\\"issuedAt\\\":\\\"2025-12-01T12:00:00Z\\\",\\\"registry\\\":\\\"https://registry.example\\\",\\\"type\\\":\\\"hearth-registry-snapshot.v1\\\",\\\"version\\\":1764590400}\",\n  \"signatures\": [\n    {\n      \"keyId\": \"ed25519:T2C9PszZxKCDFvCzmw9o\",\n      \"sig\": \"fL2Kt8OTmCGSeDn4ZL5EyQIfOk/VTTVMO9k74wI0sJEO2GQYsbfNTZdEO+K5eD8Q7T4JtIbRGXKlLy9UJybBDQ==\"\n    }\n  ]\n}\n"
+    },
+    {
+      "label": "revocations.json, signed by an approval key",
+      "type": "hearth-registry-revocations.v1",
+      "payload": "{\"entries\":[{\"action\":\"yanked\",\"at\":\"2026-12-01T00:00:00Z\",\"name\":\"test-ember\",\"reason\":\"Broken on Linux.\",\"version\":\"1.1.0\"}],\"issuedAt\":\"2026-12-01T00:00:00Z\",\"registry\":\"https://registry.example\",\"revokedKeys\":[],\"type\":\"hearth-registry-revocations.v1\",\"version\":2}",
+      "signedBytes": "hearth-registry-signed.v1\nhearth-registry-revocations.v1\n{\"entries\":[{\"action\":\"yanked\",\"at\":\"2026-12-01T00:00:00Z\",\"name\":\"test-ember\",\"reason\":\"Broken on Linux.\",\"version\":\"1.1.0\"}],\"issuedAt\":\"2026-12-01T00:00:00Z\",\"registry\":\"https://registry.example\",\"revokedKeys\":[],\"type\":\"hearth-registry-revocations.v1\",\"version\":2}",
+      "seed": "5rEhuKXoJFpzkacFwC/wld+9T+HsQSwaBjTnzk2MbC0=",
+      "keyId": "ed25519:PWEHbtQLaXp3spi5QYrF",
+      "sig": "ruV/FBnJMauR7JAo1r0TcJKukSwgxd5knngY8IJWBSjzEvU993WJt4+/dw8PjsMdAZgeaiQdraZEKX76/CyEDg==",
+      "file": "{\n  \"payload\": \"{\\\"entries\\\":[{\\\"action\\\":\\\"yanked\\\",\\\"at\\\":\\\"2026-12-01T00:00:00Z\\\",\\\"name\\\":\\\"test-ember\\\",\\\"reason\\\":\\\"Broken on Linux.\\\",\\\"version\\\":\\\"1.1.0\\\"}],\\\"issuedAt\\\":\\\"2026-12-01T00:00:00Z\\\",\\\"registry\\\":\\\"https://registry.example\\\",\\\"revokedKeys\\\":[],\\\"type\\\":\\\"hearth-registry-revocations.v1\\\",\\\"version\\\":2}\",\n  \"signatures\": [\n    {\n      \"keyId\": \"ed25519:PWEHbtQLaXp3spi5QYrF\",\n      \"sig\": \"ruV/FBnJMauR7JAo1r0TcJKukSwgxd5knngY8IJWBSjzEvU993WJt4+/dw8PjsMdAZgeaiQdraZEKX76/CyEDg==\"\n    }\n  ]\n}\n"
+    }
+  ]
+}

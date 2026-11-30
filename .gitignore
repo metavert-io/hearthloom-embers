@@ -1,0 +1,16 @@
+# Built tool
+/hlreg
+/dist/
+
+# Package cache for tests and local builds (fetched from each release's source.url)
+/.cache/
+
+# Local-only files: deny-lists, key ceremony notes, review notes
+/local/
+/NOTES-FOR-REVIEW.md
+
+# Site output
+/_site/
+/packages/
+
+.DS_Store

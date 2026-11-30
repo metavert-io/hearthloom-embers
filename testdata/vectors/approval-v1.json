@@ -1,0 +1,15 @@
+{
+  "note": "hearth-ember-approval.v1 (the v1 countersign). TEST ONLY: deterministic keys made from a label; never use them for anything real.",
+  "cases": [
+    {
+      "label": "countersign",
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "approvedAt": "2026-12-01T10:00:00Z",
+      "operator": "maintainer",
+      "payload": "hearth-ember-approval.v1\nsha256=9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\napprovedAt=2026-12-01T10:00:00Z\noperator=maintainer\n",
+      "seed": "5rEhuKXoJFpzkacFwC/wld+9T+HsQSwaBjTnzk2MbC0=",
+      "publicKey": "blH46ghZjoGy/p39UeAA7PALxBvHuJzjSqeUEiIWppo=",
+      "sig": "qNSRV47FAARwKZQIJfQ/3D0XoxqKntS3kQXXC70hps/yYAuhkFcT1O8+V+iIAAcNTdqq8TMZmu2mAYe1TSEmBw=="
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "note": "hearth-ember-release.v1. Scopes are sorted before joining. TEST ONLY: deterministic keys made from a label; never use them for anything real. The hpresence and htesla cases are real published signatures.",
+  "cases": [
+    {
+      "label": "text ember, no scopes",
+      "name": "test-ember",
+      "version": "1.2.0",
+      "protocol": 1,
+      "scopes": [],
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "publisher": "alice",
+      "payload": "hearth-ember-release.v1\nname=test-ember\nversion=1.2.0\nprotocol=1\nscopes=\nsha256=9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\npublisher=alice\n",
+      "seed": "3kji/5ZdEja7cKoaPXDoztv8Ybc1kpew6kt2lIdwdl0=",
+      "publicKey": "5EB+5fa6NQsVahBj5bqtgLmzvnBDT2kZXgopL22m8dU=",
+      "sig": "xigEjnBQ/OtVmNGMGGl1vwYs+o8mJIlOUUNRH+tH/ko3O/zjj7WktSHWOvYIDPzbbVrsIgIPW+XMGU1Uux71AQ=="
+    },
+    {
+      "label": "scopes given unsorted",
+      "name": "test-ember",
+      "version": "1.2.0",
+      "protocol": 1,
+      "scopes": [
+        "notify",
+        "ingest",
+        "read"
+      ],
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+      "publisher": "alice",
+      "payload": "hearth-ember-release.v1\nname=test-ember\nversion=1.2.0\nprotocol=1\nscopes=ingest,notify,read\nsha256=9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\npublisher=alice\n",
+      "seed": "3kji/5ZdEja7cKoaPXDoztv8Ybc1kpew6kt2lIdwdl0=",
+      "publicKey": "5EB+5fa6NQsVahBj5bqtgLmzvnBDT2kZXgopL22m8dU=",
+      "sig": "qFkIfJmz1ivz1MGzI/owdXoVS8KU5wWu40BqK7wQZ7Oq0uRBAnRjutizmUlheHB9ZE9bDhyY8cAlWdWCV3kADg=="
+    },
+    {
+      "label": "real: hpresence 0.7.2",
+      "name": "hpresence",
+      "version": "0.7.2",
+      "protocol": 1,
+      "scopes": [
+        "ingest"
+      ],
+      "sha256": "3b3483e1ecd186e852cc233e096d2eb9a2f0786c467c017a735160b7356ef3d3",
+      "publisher": "jon",
+      "payload": "hearth-ember-release.v1\nname=hpresence\nversion=0.7.2\nprotocol=1\nscopes=ingest\nsha256=3b3483e1ecd186e852cc233e096d2eb9a2f0786c467c017a735160b7356ef3d3\npublisher=jon\n",
+      "publicKey": "rxjk3KtJ08wf/BXikz8gGZaXqoo7mbKvcnVM4PWm/JE=",
+      "sig": "vFfSuJbyU3fs0ky+irPtGPG5szEVA0o+jgyVvrZokhvFAGmyy4qlHb9wButmvEWXC4cBZIYR2OICFwvDVc2yDw=="
+    },
+    {
+      "label": "real: htesla 0.2.2",
+      "name": "htesla",
+      "version": "0.2.2",
+      "protocol": 1,
+      "scopes": [
+        "ingest",
+        "notify"
+      ],
+      "sha256": "1a62c37cfa942d9f3eb26c6e05fd3ff858b69d0e62eddb102d57696bb0955df1",
+      "publisher": "jon",
+      "payload": "hearth-ember-release.v1\nname=htesla\nversion=0.2.2\nprotocol=1\nscopes=ingest,notify\nsha256=1a62c37cfa942d9f3eb26c6e05fd3ff858b69d0e62eddb102d57696bb0955df1\npublisher=jon\n",
+      "publicKey": "rxjk3KtJ08wf/BXikz8gGZaXqoo7mbKvcnVM4PWm/JE=",
+      "sig": "DIFag9qfOs8BsUyJ/cAou7ry816sU5jJrJHZVukyA9BtYxSGcmJNN7Nm0A8LmeA9AY3UxIz0wFloe/0Ab4zkAQ=="
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "note": "hearth-ember-approval.v2. publisherKey is the fingerprint of the key the release is signed with. TEST ONLY: deterministic keys made from a label; never use them for anything real.",
+  "cases": [
+    {
+      "label": "text/public/human",
+      "fields": {
+        "name": "test-ember",
+        "version": "1.2.0",
+        "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+        "publisher": "alice",
+        "publisherKey": "ed25519:690b02ef34dfff815bbd89179c129824",
+        "class": "text",
+        "audience": "public",
+        "reviewed": "human",
+        "approvedAt": "2026-12-01T10:00:00Z",
+        "approver": "maintainer"
+      },
+      "payload": "hearth-ember-approval.v2\nname=test-ember\nversion=1.2.0\nsha256=9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\npublisher=alice\npublisherKey=ed25519:690b02ef34dfff815bbd89179c129824\nclass=text\naudience=public\nreviewed=human\napprovedAt=2026-12-01T10:00:00Z\napprover=maintainer\n",
+      "seed": "5rEhuKXoJFpzkacFwC/wld+9T+HsQSwaBjTnzk2MbC0=",
+      "publicKey": "blH46ghZjoGy/p39UeAA7PALxBvHuJzjSqeUEiIWppo=",
+      "sig": "Du5PkIcedYS1kKmKNM+ccIiBVQac5jdGnn0Km2+Xsrgx4lZPSJGsF0X21ICNJy2jFgLdzF7Bpv1SdCWWWFyhAg=="
+    },
+    {
+      "label": "code/hosted/auto",
+      "fields": {
+        "name": "test-ember",
+        "version": "1.2.0",
+        "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+        "publisher": "alice",
+        "publisherKey": "ed25519:690b02ef34dfff815bbd89179c129824",
+        "class": "code",
+        "audience": "hosted",
+        "reviewed": "auto",
+        "approvedAt": "2026-12-02T08:30:00Z",
+        "approver": "hosting"
+      },
+      "payload": "hearth-ember-approval.v2\nname=test-ember\nversion=1.2.0\nsha256=9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\npublisher=alice\npublisherKey=ed25519:690b02ef34dfff815bbd89179c129824\nclass=code\naudience=hosted\nreviewed=auto\napprovedAt=2026-12-02T08:30:00Z\napprover=hosting\n",
+      "seed": "5rEhuKXoJFpzkacFwC/wld+9T+HsQSwaBjTnzk2MbC0=",
+      "publicKey": "blH46ghZjoGy/p39UeAA7PALxBvHuJzjSqeUEiIWppo=",
+      "sig": "LxFjmD2QZQ9YYbji6hj0ecPVZY5spFoKJOVbHK6EeiSKJ45ggJBdceMPfUZWhrBGa4VUqW0yMZKgJDLaMdexBw=="
+    }
+  ]
+}

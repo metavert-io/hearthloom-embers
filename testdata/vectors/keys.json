@@ -1,0 +1,39 @@
+{
+  "note": "TEST ONLY: deterministic keys made from a label; never use them for anything real. The last case is a real publisher's public key.",
+  "cases": [
+    {
+      "label": "TEST ONLY root",
+      "seed": "TuayvO5WPnorxVMS3SzCqc/Wj1gfY9zBSXuM2V35U1w=",
+      "publicKey": "B9wsuiwPhcI5RyGKB8/mlOuxCe+xJZsu5j1qDdPJoOw=",
+      "keyId": "ed25519:1zGCPgNXUGXZMTn8oyb-",
+      "fingerprint": "ed25519:d731823e03575065d93139fca326febb"
+    },
+    {
+      "label": "TEST ONLY approval",
+      "seed": "5rEhuKXoJFpzkacFwC/wld+9T+HsQSwaBjTnzk2MbC0=",
+      "publicKey": "blH46ghZjoGy/p39UeAA7PALxBvHuJzjSqeUEiIWppo=",
+      "keyId": "ed25519:PWEHbtQLaXp3spi5QYrF",
+      "fingerprint": "ed25519:3d61076ed40b697a77b298b9418ac511"
+    },
+    {
+      "label": "TEST ONLY snapshot",
+      "seed": "Dghia6FKD+gQni5NbmmfF63B/346bQbRUSusdFKN4r8=",
+      "publicKey": "/3Dimh8Uo7zSJQUOHchjRGOZANL2Bw66JLBAlmhXcR0=",
+      "keyId": "ed25519:T2C9PszZxKCDFvCzmw9o",
+      "fingerprint": "ed25519:4f60bd3eccd9c4a08316f0b39b0f68b1"
+    },
+    {
+      "label": "TEST ONLY publisher alice",
+      "seed": "3kji/5ZdEja7cKoaPXDoztv8Ybc1kpew6kt2lIdwdl0=",
+      "publicKey": "5EB+5fa6NQsVahBj5bqtgLmzvnBDT2kZXgopL22m8dU=",
+      "keyId": "ed25519:aQsC7zTf_4FbvYkXnBKY",
+      "fingerprint": "ed25519:690b02ef34dfff815bbd89179c129824"
+    },
+    {
+      "label": "publisher jon (real; public key only)",
+      "publicKey": "rxjk3KtJ08wf/BXikz8gGZaXqoo7mbKvcnVM4PWm/JE=",
+      "keyId": "ed25519:oVUI4pcw-jpCHGEyXl_j",
+      "fingerprint": "ed25519:a15508e29730fa3a421c61325e5fe3a1"
+    }
+  ]
+}
