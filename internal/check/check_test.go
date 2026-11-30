@@ -338,3 +338,88 @@ func TestRetiredPublisherKeyCountsOnlyBeforeItRetired(t *testing.T) {
 	r.AddRelease("notes-helper", "1.2.0", nil, fixture.TextPackage("notes-helper", "1.2.0"))
 	wantError(t, run(t, r, check.Options{}), "embers/notes-helper/1.2.0/release.json: key")
 }
+
+// A pull request that changes only what a package is judged by must
+// re-inspect the versions it judges: deploy inspects them all.
+func TestRuleChangesReinspectListedVersions(t *testing.T) {
+	r, _ := base(t)
+	r.AddEmber("pinger", "MIT")
+	rel := r.AddRelease("pinger", "0.1.0", []string{"notify"}, fixture.CodePackage("pinger", "0.1.0", `"notify"`))
+	r.Approve(rel, "code")
+	git(t, r.Dir, "add", "-A")
+	git(t, r.Dir, "commit", "-q", "-m", "a code ember")
+	sha := git(t, r.Dir, "rev-parse", "HEAD")
+	wantClean(t, run(t, r, check.Options{BaseRev: sha, AuthorID: r.AliceGitHubID, RequireApprovals: true}))
+	// only ember.json changes: a licence a code ember may not use
+	r.AddEmber("pinger", "CC-BY-4.0")
+	rep := run(t, r, check.Options{BaseRev: sha, AuthorID: r.AliceGitHubID})
+	wantError(t, rep, "needs an OSI-approved licence")
+	if v := rep.Version("pinger", "0.1.0"); !v.Reviewed {
+		t.Fatal("not re-inspected")
+	}
+	// only registry.json changes: the publisher is no longer invited
+	git(t, r.Dir, "checkout", "-q", "--", ".")
+	cfg := r.Config
+	cfg.CodePublishers = nil
+	r.WriteJSON(registry.ConfigFile, cfg)
+	wantError(t, run(t, r, check.Options{BaseRev: sha, AuthorID: r.MaintainerID}), `takes "alice" off registry.json's codePublishers`)
+}
+
+func TestRotationMustVerifyUnderTheNewPin(t *testing.T) {
+	r, sha := base(t)
+	oldRoot, newRoot := r.Root, fixture.Key("new-root")
+	// signed by the outgoing root only: passes the base's pin, would fail deploy's
+	r.SignKeysWith(2, []registry.KeyEntry{fixture.Entry(newRoot)}, []registry.KeyEntry{fixture.Entry(oldRoot)}, oldRoot)
+	cfg := r.Config
+	cfg.RootKeys = []registry.KeyEntry{fixture.Entry(newRoot)}
+	r.WriteJSON(registry.ConfigFile, cfg)
+	wantError(t, run(t, r, check.Options{BaseRev: sha, AuthorID: r.MaintainerID}), "must verify under them too")
+	// a pin keys.json doesn't list as a root
+	r.SignKeysWith(2, []registry.KeyEntry{fixture.Entry(newRoot)}, []registry.KeyEntry{fixture.Entry(oldRoot)}, oldRoot, newRoot)
+	cfg.RootKeys = []registry.KeyEntry{fixture.Entry(newRoot), fixture.Entry(oldRoot)}
+	r.WriteJSON(registry.ConfigFile, cfg)
+	wantError(t, run(t, r, check.Options{BaseRev: sha, AuthorID: r.MaintainerID}), "which keys.json doesn't list as a root")
+}
+
+func TestHiddenFilesAreSeen(t *testing.T) {
+	r, sha := base(t)
+	r.Write("embers/notes-helper/.notes", []byte("x"))
+	r.Write("registry/.hidden/keys.json", []byte("x"))
+	rep := run(t, r, check.Options{BaseRev: sha, AuthorID: r.AliceGitHubID})
+	wantError(t, rep, "embers/notes-helper/.notes: a hidden file")
+	wantError(t, rep, "registry/.hidden/keys.json: only a maintainer")
+	seen := false
+	for _, ch := range rep.Changes {
+		seen = seen || ch.Path == "embers/notes-helper/.notes"
+	}
+	if !seen {
+		t.Fatal("the hidden file isn't among the pull request's changes")
+	}
+	// once on main, the working tree and the base agree: no phantom deletion
+	git(t, r.Dir, "add", "-A")
+	git(t, r.Dir, "commit", "-q", "-m", "hidden")
+	head := git(t, r.Dir, "rev-parse", "HEAD")
+	if rep := run(t, r, check.Options{BaseRev: head, AuthorID: r.AliceGitHubID}); len(rep.Changes) != 0 {
+		t.Fatalf("changes against itself: %+v", rep.Changes)
+	}
+}
+
+func TestStatedTimesAreNotInTheFuture(t *testing.T) {
+	r, _ := base(t)
+	later := sig.FormatTime(time.Now().Add(2 * time.Hour))
+	r.SignRevocations([]registry.Removal{{Name: "notes-helper", Version: "1.0.0", Action: "yanked", Reason: "Test.", At: later}})
+	wantError(t, run(t, r, check.Options{}), "is in the future")
+	r2, _ := base(t)
+	rel := r2.AddRelease("notes-helper", "1.1.0", nil, fixture.TextPackage("notes-helper", "1.1.0"))
+	r2.Now = time.Now().UTC().Add(3 * time.Hour).Truncate(time.Second)
+	r2.Approve(rel, "text") // approved 2.5 hours from now
+	wantError(t, run(t, r2, check.Options{}), "approvedAt: "+sig.FormatTime(r2.Now.Add(-30*time.Minute))+" is in the future")
+}
+
+func TestRegistryURLHasNoTrailingSlash(t *testing.T) {
+	r, _ := base(t)
+	cfg := r.Config
+	cfg.URL += "/"
+	r.WriteJSON(registry.ConfigFile, cfg)
+	wantError(t, run(t, r, check.Options{}), "no trailing slash")
+}

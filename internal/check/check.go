@@ -260,16 +260,45 @@ func (c *checker) keys() {
 			c.errf(registry.KeysFile, "keys.json version went down (%d, was %d)", kp.Version, bk.Version)
 		}
 	}
-	// the roots registry.json pins must be the roots keys.json lists
-	pinned := map[string]bool{}
+	// a pull request that pins other roots is judged by the base's pin
+	// above; once merged, deploy judges keys.json by the new pin, so it
+	// must verify under that one too
+	if c.base != nil && c.base.HasConfig && !sameKeyIDs(c.head.Config.RootKeys, roots) {
+		if _, err := registry.OpenKeys(c.head.KeysRaw, c.head.Config.RootKeys, c.head.Config.URL); err != nil {
+			c.errf(registry.KeysFile, "registry.json now pins other root keys, and keys.json must verify under them too (as it will once merged): %v", err)
+		}
+	}
+	// the roots registry.json pins must be exactly the roots keys.json lists
+	pinned, listed := map[string]bool{}, map[string]bool{}
 	for _, k := range c.head.Config.RootKeys {
 		pinned[k.KeyID] = true
 	}
 	for _, k := range kp.Root {
+		listed[k.KeyID] = true
 		if !pinned[k.KeyID] {
 			c.errf(registry.ConfigFile, "rootKeys doesn't pin %s, a root key keys.json lists", k.KeyID)
 		}
 	}
+	for _, k := range c.head.Config.RootKeys {
+		if !listed[k.KeyID] {
+			c.errf(registry.ConfigFile, "rootKeys pins %s, which keys.json doesn't list as a root (a retired root leaves the pin)", k.KeyID)
+		}
+	}
+}
+
+func sameKeyIDs(a, b []registry.KeyEntry) bool {
+	ids := map[string]bool{}
+	for _, k := range a {
+		ids[k.KeyID] = true
+	}
+	other := map[string]bool{}
+	for _, k := range b {
+		if !ids[k.KeyID] {
+			return false
+		}
+		other[k.KeyID] = true
+	}
+	return len(ids) == len(other)
 }
 
 func (c *checker) revocations() {
@@ -448,7 +477,22 @@ func (c *checker) wanted(v *Version) bool {
 		}
 		return false
 	}
-	return c.opts.InspectAll || v.New || v.Changed
+	return c.opts.InspectAll || v.New || v.Changed || c.rulesChanged(v.Name)
+}
+
+// rulesChanged says whether a pull request changes what a version's
+// package is judged by: its ember.json (the licence) or registry.json
+// (the invited code publishers). Deploy inspects every version, so a
+// change that would fail one there must fail the pull request.
+func (c *checker) rulesChanged(name string) bool {
+	if c.base == nil {
+		return false
+	}
+	if !bytes.Equal(c.base.Tree[registry.ConfigFile], c.head.Tree[registry.ConfigFile]) {
+		return true
+	}
+	path := registry.EmberPath(name)
+	return !bytes.Equal(c.base.Tree[path], c.head.Tree[path])
 }
 
 func (c *checker) versions() {
@@ -625,6 +669,8 @@ func (c *checker) inspect(v *Version, cfg registry.Config) {
 	if p.Class == "code" {
 		if !contains(cfg.CodePublishers, rel.Publisher) {
 			c.errf(relPath, "this is a code ember (%s); only invited publishers may list code embers, and %q isn't one yet", strings.Join(p.CodeReasons, "; "), rel.Publisher)
+		} else if !contains(c.head.Config.CodePublishers, rel.Publisher) {
+			c.errf(relPath, "this is a code ember, and this change takes %q off registry.json's codePublishers: deploy would refuse it (remove the version first)", rel.Publisher)
 		}
 		if rel.Source.Repository == "" || rel.Source.Commit == "" {
 			c.errf(relPath, "a code ember's release names its public source: source.repository and source.commit")

@@ -45,8 +45,10 @@ func (t Tree) Paths() []string {
 	return out
 }
 
-// TreeFromDir reads the registry's source files from a working folder.
-// Links are refused: a source file is a plain file in the repository.
+// TreeFromDir reads the registry's source files from a working folder,
+// as TreeFromGit reads them from a revision: every file, hidden ones
+// included (Parse names any that doesn't belong). Links are refused: a
+// source file is a plain file in the repository.
 func TreeFromDir(root string) (Tree, error) {
 	t := Tree{}
 	for _, r := range SourceRoots {
@@ -64,18 +66,15 @@ func TreeFromDir(root string) (Tree, error) {
 			}
 			continue
 		}
+		// every file counts, hidden ones too: git carries them, so skipping
+		// one here would hide it from a pull request's review while the
+		// base revision still has it
 		err = filepath.WalkDir(full, func(p string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
 			if d.IsDir() {
-				if strings.HasPrefix(d.Name(), ".") && p != full {
-					return fs.SkipDir
-				}
 				return nil
-			}
-			if strings.HasPrefix(d.Name(), ".") {
-				return nil // .DS_Store and the like; git doesn't carry them either way
 			}
 			info, err := d.Info()
 			if err != nil {
@@ -300,6 +299,8 @@ func Parse(t Tree) *Repo {
 				continue
 			}
 			v.Approval, v.ApprovalRaw = &a, raw
+		case hidden(parts):
+			r.problem(p, "a hidden file: the registry's source holds none (remove it)")
 		default:
 			r.problem(p, "no registry file belongs here (expected registry.json, removed.json, publishers/<handle>.json, embers/<name>/ember.json, embers/<name>/<version>/release.json or approval.json, registry/keys.json, registry/revocations.json)")
 		}
@@ -315,6 +316,15 @@ func Parse(t Tree) *Repo {
 		}
 	}
 	return r
+}
+
+func hidden(parts []string) bool {
+	for _, p := range parts {
+		if strings.HasPrefix(p, ".") {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *Repo) ember(name string) *EmberEntry {

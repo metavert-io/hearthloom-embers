@@ -20,6 +20,20 @@ const clockSkew = 10 * time.Minute
 // Now is the clock (tests set it).
 var Now = func() time.Time { return time.Now().UTC() }
 
+// pastTime reads a stated time and refuses one later than now (allowing
+// clockSkew): a future approval time would move a version's publish time,
+// and a future retirement or revocation would mean nothing yet.
+func pastTime(s string) error {
+	t, err := sig.ParseTime(s)
+	if err != nil {
+		return err
+	}
+	if t.After(Now().Add(clockSkew)) {
+		return fmt.Errorf("%s is in the future", s)
+	}
+	return nil
+}
+
 // OSILicenses are the licences a code ember may use (OSI-approved,
 // as SPDX ids). TextLicenses add the ones a text ember may use.
 var OSILicenses = []string{
@@ -119,8 +133,8 @@ func (r *Repo) ValidateConfig() {
 			r.problem(f, "%s: %v", k, err)
 		}
 	}
-	if u, err := url.Parse(c.URL); err == nil && (u.Path != "" && u.Path != "/" || u.RawQuery != "") {
-		r.problem(f, "url must be the site's root, with no path")
+	if u, err := url.Parse(c.URL); err == nil && (u.Path != "" || u.RawPath != "" || u.RawQuery != "" || u.Fragment != "" || strings.HasSuffix(c.URL, "/")) {
+		r.problem(f, "url must be the site's root, with no path and no trailing slash (addresses are built as url + \"/…\")")
 	}
 	for _, k := range c.RootKeys {
 		if err := checkKeyEntry(k); err != nil {
@@ -193,13 +207,13 @@ func (r *Repo) ValidatePublishers() {
 		}
 		for _, k := range p.RetiredKeys {
 			check("retiredKeys", k)
-			if _, err := sig.ParseTime(k.RetiredAt); err != nil {
+			if err := pastTime(k.RetiredAt); err != nil {
 				r.problem(f, "retiredKeys: %s: retiredAt: %v", k.KeyID, err)
 			}
 		}
 		for _, k := range p.RevokedKeys {
 			check("revokedKeys", k)
-			if _, err := sig.ParseTime(k.RevokedAt); err != nil {
+			if err := pastTime(k.RevokedAt); err != nil {
 				r.problem(f, "revokedKeys: %s: revokedAt: %v", k.KeyID, err)
 			}
 			if err := plainText(k.Reason, 300); err != nil || k.Reason == "" {
@@ -371,7 +385,7 @@ func (r *Repo) validateApprovalShape(name, ver string, a *ApprovalFile) {
 		if cs.Alg != sig.Alg {
 			r.problem(f, "countersign.alg must be %q", sig.Alg)
 		}
-		if _, err := sig.ParseTime(cs.ApprovedAt); err != nil {
+		if err := pastTime(cs.ApprovedAt); err != nil {
 			r.problem(f, "countersign.approvedAt: %v", err)
 		}
 		if err := names.Valid(cs.Operator); err != nil {
@@ -392,7 +406,7 @@ func (r *Repo) validateApprovalShape(name, ver string, a *ApprovalFile) {
 		if ap.Reviewed != "human" && ap.Reviewed != "auto" {
 			r.problem(f, "%s.reviewed must be human or auto", where)
 		}
-		if _, err := sig.ParseTime(ap.ApprovedAt); err != nil {
+		if err := pastTime(ap.ApprovedAt); err != nil {
 			r.problem(f, "%s.approvedAt: %v", where, err)
 		}
 		if err := names.Valid(ap.Approver); err != nil {
@@ -425,7 +439,7 @@ func (r *Repo) ValidateRemoved() {
 		} else if err := plainText(e.Reason, 500); err != nil {
 			r.problem(RemovedFileName, "%s: reason %v", where, err)
 		}
-		if _, err := sig.ParseTime(e.At); err != nil {
+		if err := pastTime(e.At); err != nil {
 			r.problem(RemovedFileName, "%s: at: %v", where, err)
 		}
 		key := e.Name + "@" + e.Version + "#" + e.SHA256
