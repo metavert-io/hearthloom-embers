@@ -1,19 +1,26 @@
 {{define "content"}}
-<h1>Removed embers</h1>
-<p class="lede">Versions the registry withdrew or blocked, and why. See the <a href="/security/">security page</a> for what each means on a node.</p>
-{{if .Rows}}
-<div class="table-wrap">
-<table>
-  <thead><tr><th scope="col">Ember</th><th scope="col">Version</th><th scope="col">Action</th><th scope="col">Reason</th><th scope="col">Date</th></tr></thead>
-  <tbody>
-  {{range .Rows}}
-    <tr><td>{{.Name}}</td><td>{{if eq .Version "*"}}every version{{else}}{{.Version}}{{end}}</td><td>{{if eq .Action "blocked"}}Blocked{{else}}Withdrawn{{end}}</td><td>{{.Reason}}</td><td>{{.At}}</td></tr>
+<div class="wrap prose-page">
+  <header class="page-head">
+    <h1>Removed embers</h1>
+    <p class="lede">Versions the registry withdrew or blocked, and why. The <a href="/security/">security page</a> explains what each means on a node.</p>
+  </header>
+  {{if .Rows}}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Ember</th><th scope="col">Version</th><th scope="col">Action</th><th scope="col">Reason</th><th scope="col">Date</th></tr></thead>
+      <tbody>
+      {{range .Rows}}
+        <tr><td class="mono">{{.Name}}</td><td>{{if eq .Version "*"}}every version{{else}}<span class="mono">{{.Version}}</span>{{end}}</td><td>{{if eq .Action "blocked"}}<span class="pill pill-warn">Blocked</span>{{else}}<span class="pill pill-code">Withdrawn</span>{{end}}</td><td class="wrap-cell">{{.Reason}}</td><td>{{.At}}</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <div class="empty">
+    <h3>Nothing has been removed</h3>
+    <p>When the registry withdraws or blocks a version, it is listed here with its reason.</p>
+  </div>
   {{end}}
-  </tbody>
-</table>
+  {{if .HasRevoc}}<p class="muted small removed-note">Nodes read the signed list at <a href="/registry/v1/revocations.json">/registry/v1/revocations.json</a>.</p>{{end}}
 </div>
-{{else}}
-<p>Nothing has been removed.</p>
-{{end}}
-{{if .HasRevoc}}<p class="meta">Nodes read the signed list at <a href="/registry/v1/revocations.json">/registry/v1/revocations.json</a>.</p>{{end}}
 {{end}}

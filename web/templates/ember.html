@@ -1,83 +1,93 @@
 {{define "content"}}
-<nav class="crumbs" aria-label="Breadcrumb"><a href="/embers/">Gallery</a> / {{.Name}}</nav>
-<article class="ember">
-  <header>
+<div class="wrap">
+  <header class="ember-head">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/embers/">All embers</a></nav>
     <h1>{{.DisplayName}}</h1>
+    {{if ne .DisplayName .Name}}<p class="id">{{.Name}}</p>{{end}}
     <p class="lede">{{.Description}}</p>
-    <p class="meta">
-      <span class="tag tag-{{.Class}}">{{if eq .Class "text"}}Text only{{else}}Runs code{{end}}</span>
-      Version {{.Latest}} · published by <strong>{{if .PublisherName}}{{.PublisherName}}{{else}}{{.Publisher}}{{end}}</strong> as <code>{{.Publisher}}</code>{{if .PublisherLogin}} · GitHub <a href="https://github.com/{{.PublisherLogin}}">@{{.PublisherLogin}}</a>{{end}}
-      {{if .License}} · {{.License}}{{end}}
-    </p>
+    <ul class="badges">
+      <li><span class="pill {{if eq .Class "text"}}pill-text{{else}}pill-code{{end}}">{{if eq .Class "text"}}Text only{{else}}Runs code{{end}}</span></li>
+      <li class="plain mono">v{{.Latest}}</li>
+      <li class="plain">by {{if .PublisherName}}{{.PublisherName}}{{else}}{{.Publisher}}{{end}}</li>
+      {{if .License}}<li class="plain">{{.License}}</li>{{end}}
+    </ul>
   </header>
 
-  <section aria-labelledby="install">
-    <h2 id="install">Install</h2>
-    <pre><code>{{.Install}}</code></pre>
-    <p>Your node fetches the package, checks its hash, the publisher's signature and this registry's approval, then shows you what it asks for before anything is granted.</p>
-  </section>
+  <div class="ember-grid">
+    <div class="ember-main">
+      <section class="block" aria-labelledby="access">
+        <h2 id="access">What it can do</h2>
+        {{if .Scopes}}
+        <ul class="scopes">
+          {{range .Scopes}}<li><code>{{.Scope}}</code><span>{{if .Words}}{{.Words}}{{else}}a scope this page doesn't describe{{end}}</span></li>{{end}}
+        </ul>
+        {{else}}
+        <p class="muted">It asks for no access to your record.</p>
+        {{end}}
+        {{if eq .Class "text"}}
+        <p>It is <strong>text only</strong>: recipes and skills, with no program, no dashboard pages and no public files. Nothing it brings reaches an agent until you adopt it.</p>
+        {{else}}
+        <p>It <strong>runs code</strong> on your node:</p>
+        <ul class="reasons">{{range .CodeReasons}}<li>{{.}}</li>{{end}}</ul>
+        {{end}}
+      </section>
 
-  <section aria-labelledby="access">
-    <h2 id="access">What it can do</h2>
-    {{if .Scopes}}
-    <ul>
-      {{range .Scopes}}<li><code>{{.Scope}}</code>: {{if .Words}}{{.Words}}{{else}}a scope this page doesn't describe{{end}}</li>{{end}}
-    </ul>
-    {{else}}
-    <p>It asks for no access to your record.</p>
-    {{end}}
-    {{if eq .Class "text"}}
-    <p>It is <strong>text only</strong>: recipes and skills, with no program, no dashboard pages and no public files. Nothing it brings reaches an agent until you adopt it.</p>
-    {{else}}
-    <p>It <strong>runs code</strong>:</p>
-    <ul>{{range .CodeReasons}}<li>{{.}}</li>{{end}}</ul>
-    {{end}}
-    <dl class="facts">
-      <dt>Where it runs</dt><dd>{{if eq .Placement "local"}}Only on your own machine (it reads this machine){{else if eq .Placement "cloud"}}On an always-on node{{else}}Anywhere{{end}}</dd>
-      {{if .Platforms}}<dt>Platforms</dt><dd>{{join .Platforms ", "}}</dd>{{end}}
-      {{if .RequiresHost}}<dt>Needs Hearthloom</dt><dd>{{.RequiresHost}}</dd>{{end}}
-      {{if .PublicFiles}}<dt>Public files it serves</dt><dd>{{join .PublicFiles ", "}}</dd>{{end}}
-      {{if .UIPages}}<dt>Dashboard pages</dt><dd>{{join .UIPages "; "}}</dd>{{end}}
-    </dl>
-  </section>
-
-  {{if .Items}}
-  <section aria-labelledby="brings">
-    <h2 id="brings">Recipes and skills</h2>
-    <ul>
-      {{range .Items}}<li>{{if eq .Kind "recipe"}}Recipe{{else}}Skill{{end}}: <strong>{{.Title}}</strong> <span class="meta">({{.Path}})</span></li>{{end}}
-    </ul>
-  </section>
-  {{end}}
-
-  <section aria-labelledby="versions">
-    <h2 id="versions">Versions</h2>
-    <div class="table-wrap">
-    <table>
-      <thead><tr><th scope="col">Version</th><th scope="col">Published</th><th scope="col">Scopes</th><th scope="col">Class</th><th scope="col">Review</th></tr></thead>
-      <tbody>
-      {{range .Versions}}
-        <tr>
-          <td>{{.Version}}{{if .Yanked}} <span class="tag tag-warn">withdrawn</span>{{end}}</td>
-          <td>{{.Published}}</td>
-          <td>{{if .Scopes}}{{join .Scopes ", "}}{{else}}none{{end}}</td>
-          <td>{{.Class}}</td>
-          <td>{{if .Reviewed}}Reviewed by a person{{else}}Registry-approved{{end}}</td>
-        </tr>
+      {{if .Items}}
+      <section class="block" aria-labelledby="brings">
+        <h2 id="brings">Recipes and skills</h2>
+        <ul class="items">
+          {{range .Items}}<li><span class="kind">{{.Kind}}</span><strong>{{.Title}}</strong><span class="path">{{.Path}}</span></li>{{end}}
+        </ul>
+      </section>
       {{end}}
-      </tbody>
-    </table>
-    </div>
-  </section>
 
-  <section aria-labelledby="source">
-    <h2 id="source">Source</h2>
-    <dl class="facts">
-      {{if .Repository}}<dt>Built from</dt><dd><a href="{{.Repository}}">{{.Repository}}</a>{{if .Commit}} at <code>{{.Commit}}</code>{{end}}</dd>{{end}}
-      {{if .Homepage}}<dt>Homepage</dt><dd><a href="{{.Homepage}}">{{.Homepage}}</a></dd>{{end}}
-      {{if .SourceURL}}<dt>Source code</dt><dd><a href="{{.SourceURL}}">{{.SourceURL}}</a></dd>{{end}}
-      <dt>Registry record</dt><dd><a href="{{.JSONPath}}">{{.JSONPath}}</a> (JSON)</dd>
-    </dl>
-  </section>
-</article>
+      <section class="block" aria-labelledby="versions">
+        <h2 id="versions">Versions</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Version</th><th scope="col">Published</th><th scope="col">Asks for</th><th scope="col">Review</th></tr></thead>
+            <tbody>
+            {{range .Versions}}
+              <tr>
+                <td><span class="mono">{{.Version}}</span>{{if .Yanked}} <span class="pill pill-warn">withdrawn</span>{{end}}</td>
+                <td>{{.Published}}</td>
+                <td>{{if .Scopes}}{{join .Scopes ", "}}{{else}}nothing{{end}}</td>
+                <td>{{if .Reviewed}}Read by a person{{else}}Approved{{end}}</td>
+              </tr>
+            {{end}}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <aside class="ember-side" aria-label="Install and details">
+      <section class="panel" aria-labelledby="install">
+        <h2 id="install">Install</h2>
+        <pre><code>{{.Install}}</code></pre>
+        <p>Your node checks the hash, the publisher's signature and this registry's approval, then shows you what it asks for.</p>
+      </section>
+      <section class="panel" aria-labelledby="details">
+        <h2 id="details">Details</h2>
+        <dl class="facts">
+          <div><dt>Publisher</dt><dd>{{.Publisher}}{{if .PublisherLogin}}, GitHub <a href="https://github.com/{{.PublisherLogin}}">@{{.PublisherLogin}}</a>{{end}}</dd></div>
+          <div><dt>Where it runs</dt><dd>{{if eq .Placement "local"}}Only on your own machine{{else if eq .Placement "cloud"}}On an always-on node{{else}}Anywhere{{end}}</dd></div>
+          {{if .Platforms}}<div><dt>Platforms</dt><dd>{{join .Platforms ", "}}</dd></div>{{end}}
+          {{if .RequiresHost}}<div><dt>Needs Hearthloom</dt><dd class="mono">{{.RequiresHost}}</dd></div>{{end}}
+          {{if .PublicFiles}}<div><dt>Public files it serves</dt><dd>{{join .PublicFiles ", "}}</dd></div>{{end}}
+          {{if .UIPages}}<div><dt>Dashboard pages</dt><dd>{{join .UIPages "; "}}</dd></div>{{end}}
+        </dl>
+      </section>
+      <section class="panel" aria-labelledby="source">
+        <h2 id="source">Source</h2>
+        <dl class="facts">
+          {{if .Repository}}<div><dt>Built from</dt><dd><a href="{{.Repository}}">{{.Repository}}</a>{{if .Commit}}<br><span class="mono small">{{.Commit}}</span>{{end}}</dd></div>{{end}}
+          {{if and .Homepage (ne .Homepage .Repository)}}<div><dt>Homepage</dt><dd><a href="{{.Homepage}}">{{.Homepage}}</a></dd></div>{{end}}
+          {{if and .SourceURL (ne .SourceURL .Repository)}}<div><dt>Source code</dt><dd><a href="{{.SourceURL}}">{{.SourceURL}}</a></dd></div>{{end}}
+          <div><dt>Registry record</dt><dd><a href="{{.JSONPath}}">JSON for nodes</a></dd></div>
+        </dl>
+      </section>
+    </aside>
+  </div>
+</div>
 {{end}}

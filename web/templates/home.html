@@ -1,49 +1,99 @@
 {{define "content"}}
 <section class="hero">
-  <h1>Embers for Hearthloom</h1>
-  <p class="lede">Hearthloom is an open-source personal agent that keeps your memory in one file on your own machine. Embers add to it: programs that bring in what you choose, and recipes and skills your agents can use.</p>
-  <p class="lede">Every version listed here is signed by its publisher and read by a person before it is listed. Your node checks both signatures before it installs anything, and asks you before an ember gets any access.</p>
-  <ul class="actions">
-    <li><a class="button" href="/embers/">Browse the gallery</a></li>
-    <li><a class="button secondary" href="{{.Hosted}}">Get a hosted node at Hearthlaunch</a></li>
-    <li><a class="button secondary" href="{{.Project}}">Hearthloom on GitHub</a></li>
-  </ul>
-  <form class="search" action="/embers/" method="get" role="search">
-    <label for="home-q">Search embers</label>
-    <input id="home-q" name="q" type="search" placeholder="presence, tesla, recipes…" autocomplete="off">
-    <button type="submit">Search</button>
-  </form>
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">The public ember registry</span>
+      <h1>New senses for a memory you keep.</h1>
+      <p class="lede">Embers add sources, recipes and skills to Hearthloom, the open-source agent that keeps your record on your own machine.</p>
+      <form class="search" action="/embers/" method="get" role="search">
+        <label for="home-q">Search the gallery</label>
+        <div class="search-row">
+          <input id="home-q" name="q" type="search" placeholder="presence, tesla, notes" autocomplete="off">
+          <button class="button button-primary" type="submit">Search</button>
+        </div>
+      </form>
+    </div>
+    <div class="ways" aria-label="Two ways to run Hearthloom">
+      <div class="way">
+        <h2>Run it yourself</h2>
+        <p>Point your own node at this registry. It checks every signature before it installs anything.</p>
+        <pre><code>hearthloom ember install hpresence \
+  --registry {{.SiteURL}}</code></pre>
+      </div>
+      <div class="way">
+        <h2>Or let someone host it</h2>
+        <p>Hearthlaunch runs a private Hearthloom for you, on its own machine and its own disk.</p>
+        <a class="button button-primary" href="{{.Hosted}}">Get a hosted node</a>
+      </div>
+    </div>
+  </div>
 </section>
 
-<section aria-labelledby="listed">
-  <h2 id="listed">In the registry</h2>
-  {{if .Cards}}
-  <ul class="cards">
-    {{range .Cards}}{{template "card" .}}{{end}}
-  </ul>
-  {{else}}
-  <p>No embers are listed yet.</p>
-  {{end}}
+<section class="section" aria-labelledby="listed">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="listed">In the registry</h2>
+      <p class="muted">{{if eq .Count 1}}One ember{{else}}{{.Count}} embers{{end}}, each version read by a person before it was listed. <a href="/embers/">Open the gallery</a>.</p>
+    </div>
+    {{if .Cards}}
+    <ul class="cards">
+      {{range .Cards}}{{template "card" .}}{{end}}
+    </ul>
+    {{else}}
+    <div class="empty">
+      <h3>Nothing listed yet</h3>
+      <p>The first embers are on their way. <a href="/publish/">Publish one</a>.</p>
+    </div>
+    {{end}}
+  </div>
 </section>
 
-<section aria-labelledby="how">
-  <h2 id="how">How it works</h2>
-  <ol class="steps">
-    <li><strong>Publishers sign.</strong> A publisher signs each release with their own key, kept on their own machine.</li>
-    <li><strong>A person reviews.</strong> Automated checks run on every pull request; then a maintainer reads the manifest, what changed and the full text of every recipe and skill, and approves that exact version.</li>
-    <li><strong>Your node verifies.</strong> It checks the package's hash, the publisher's signature and the registry's approval, then shows you what the ember asks for. Nothing is granted until you say so.</li>
-  </ol>
-  <p>Point your node at this registry with <code>--registry {{.SiteURL}}</code>. Using a registry is always optional; you can install an ember from a folder or a zip instead.</p>
+<section class="section" aria-labelledby="how">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="how">How a version gets here</h2>
+      <p class="muted">Nothing is granted until you say so. Using a registry is optional; a folder or a zip installs too.</p>
+    </div>
+    <ol class="ledger">
+      <li><strong>Signed</strong><p>The publisher signs each release with a key that never leaves their machine. The signature covers the package's hash, its name, version and the access it asks for.</p></li>
+      <li><strong>Read by a person</strong><p>Checks run on every pull request. Then a maintainer reads the manifest, what changed and the full text of every recipe and skill, and approves that exact version.</p></li>
+      <li><strong>Verified on your node</strong><p>Before installing, your node checks the hash, both signatures and the registry's signed snapshot, then shows you what the ember asks for.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="publish">
+  <div class="wrap">
+    <div class="band">
+      <div>
+        <h2 id="publish">Built an ember?</h2>
+        <p>Text embers are open to anyone by pull request. Code embers are by invitation for now.</p>
+      </div>
+      <div class="band-actions">
+        <a class="button button-quiet" href="/publish/">How to publish</a>
+        <a class="button button-quiet" href="{{.Project}}">Hearthloom on GitHub</a>
+      </div>
+    </div>
+  </div>
 </section>
 {{end}}
 
 {{define "card"}}
-<li class="card" data-search="{{.Search}}">
-  <article>
-    <h3><a href="/embers/{{.Name}}/">{{.DisplayName}}</a></h3>
-    <p class="meta"><span class="tag tag-{{.Class}}">{{if eq .Class "text"}}Text only{{else}}Runs code{{end}}</span> {{.Latest}} · by {{.Publisher}}</p>
-    <p>{{.Description}}</p>
-    {{if or .Recipes .Skills}}<p class="meta">Brings {{.Recipes}} recipe(s), {{.Skills}} skill(s)</p>{{end}}
+<li data-search="{{.Search}}">
+  <article class="card">
+    <div class="card-top">
+      <div>
+        <h3><a href="/embers/{{.Name}}/">{{.DisplayName}}</a></h3>
+        {{if ne .DisplayName .Name}}<p class="id">{{.Name}}</p>{{end}}
+      </div>
+      <span class="pill {{if eq .Class "text"}}pill-text{{else}}pill-code{{end}}">{{if eq .Class "text"}}Text only{{else}}Runs code{{end}}</span>
+    </div>
+    <p class="desc">{{.Description}}</p>
+    <div class="card-foot">
+      <span>by {{.Publisher}}</span>
+      <span class="mono">v{{.Latest}}</span>
+    </div>
+    {{if or .Recipes .Skills}}<p class="brings">Brings {{.Recipes}} recipe{{if ne .Recipes 1}}s{{end}} and {{.Skills}} skill{{if ne .Skills 1}}s{{end}}</p>{{end}}
   </article>
 </li>
 {{end}}

@@ -1,11 +1,12 @@
-// Filters the gallery's list as you type. Without this script the page
-// shows every ember, so nothing depends on it.
+// Filters the gallery as you type. Without this script the page lists
+// every ember, so nothing depends on it.
 (function () {
   "use strict";
   var form = document.getElementById("search");
   var input = document.getElementById("q");
   var list = document.getElementById("embers");
   var count = document.getElementById("count");
+  var none = document.getElementById("no-match");
   if (!form || !input || !list) return;
   var items = Array.prototype.slice.call(list.querySelectorAll("[data-search]"));
   form.hidden = false;
@@ -19,8 +20,10 @@
       item.hidden = !match;
       if (match) shown++;
     });
+    if (none) none.hidden = shown !== 0;
     if (count) {
-      count.textContent = words.length ? shown + " of " + items.length + " embers" : items.length + " embers";
+      var noun = items.length === 1 ? "ember" : "embers";
+      count.textContent = words.length ? shown + " of " + items.length + " " + noun : items.length + " " + noun;
     }
   }
 

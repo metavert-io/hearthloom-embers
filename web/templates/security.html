@@ -1,24 +1,27 @@
 {{define "content"}}
-<h1>Security</h1>
+<div class="wrap prose-page">
+  <header class="page-head">
+    <h1>Security</h1>
+    <p class="lede">How to report a problem, what the registry checks, and what a removal does on a node.</p>
+  </header>
+  <div class="prose">
+    <h2>Reporting a problem</h2>
+    <p>If you find a security problem in an ember, in this registry or in its tooling, please report it privately through the repository's Security tab: <a href="{{.Source}}/security/advisories/new">Report a vulnerability</a>. Please don't open a public issue for it. A problem in Hearthloom itself goes to <a href="{{.Project}}/security">the Hearthloom repository's Security tab</a>.</p>
 
-<h2>Reporting a problem</h2>
-<p>If you find a security problem in an ember, in this registry or in its tooling, please report it privately through the repository's Security tab: <a href="{{.Source}}/security/advisories/new">Report a vulnerability</a>. Please don't open a public issue for it.</p>
-<p>A problem in Hearthloom itself goes to <a href="{{.Project}}/security">the Hearthloom repository's Security tab</a>.</p>
+    <h2>What the registry checks</h2>
+    <ul>
+      <li>Each release is signed by its publisher's own key, over the package's hash, name, version, protocol and the access it asks for.</li>
+      <li>Automated checks read every new package without running it: a safe archive, a manifest that matches the signed release, the access it asks for, and the full text of its recipes and skills, refusing invisible and direction-changing characters.</li>
+      <li>A person reads the result and approves that exact version with the registry's approval key, which never leaves the maintainer's machine.</li>
+      <li>The registry's keys are listed in a file signed by an offline root key, and a snapshot of every file nodes read is signed every day, so a node can tell a stale or altered copy.</li>
+    </ul>
 
-<h2>What the registry checks</h2>
-<ul>
-  <li>Each release is signed by its publisher's own key, and the signature covers the package's sha256, name, version, protocol and scopes.</li>
-  <li>Automated checks read every new package without running it: a safe archive, a manifest that matches the signed release, the scopes it asks for, and the full text of its recipes and skills, refusing invisible and direction-changing characters.</li>
-  <li>A person reads the result and approves that exact version with the registry's approval key, which never leaves the maintainer's machine.</li>
-  <li>The registry's keys are listed in a file signed by an offline root key, and a snapshot of every file nodes read is signed every day, so a node can tell a stale or altered copy.</li>
-</ul>
-
-<h2>What a removal does</h2>
-<dl class="facts">
-  <dt>Withdrawn (yanked)</dt>
-  <dd>Nodes don't install it or update to it. A copy already installed keeps running, and its owner is told.</dd>
-  <dt>Blocked</dt>
-  <dd>As withdrawn, and an installed copy is switched off, its key revoked and anything it brought (recipes, skills) stops reaching agents. Its data is kept. On a self-hosted node the owner may switch it back on explicitly; a hosted node doesn't allow that.</dd>
-</dl>
-<p>Removals are published in a signed list that nodes with this registry configured read at install and update, when their owner checks, and about once a day. Older nodes don't read the list. Every removal and its reason is on the <a href="/removed/">removals page</a>.</p>
+    <h2>What a removal does</h2>
+    <dl class="defs">
+      <div><dt>Withdrawn (yanked)</dt><dd>Nodes don't install it or update to it. A copy already installed keeps running, and its owner is told.</dd></div>
+      <div><dt>Blocked</dt><dd>As withdrawn, and an installed copy is switched off, its key revoked, and anything it brought (recipes, skills) stops reaching agents. Its data is kept. On a self-hosted node the owner may switch it back on explicitly; a hosted node doesn't allow that.</dd></div>
+    </dl>
+    <p>Removals are published in a signed list that nodes with this registry configured read at install and update, when their owner checks, and about once a day. Older nodes don't read the list. Every removal and its reason is on the <a href="/removed/">removals page</a>.</p>
+  </div>
+</div>
 {{end}}

@@ -2,6 +2,7 @@ package site
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"sort"
@@ -156,15 +157,15 @@ func emberData(base func(string, string, string) common, siteURL string, em *Emb
 	p := l.Package
 	mf := p.Manifest
 	d := emberPage{
-		common: base(em.Meta.DisplayName+" — Hearthloom ember", em.Meta.Description, "/embers/"),
+		common: base(em.Meta.DisplayName+", an ember for Hearthloom", em.Meta.Description, "/embers/"),
 		Name:   em.Meta.Name, DisplayName: em.Meta.DisplayName, Description: em.Meta.Description,
 		License: em.Meta.License, Homepage: em.Meta.Homepage, SourceURL: em.Meta.SourceURL,
 		Publisher: em.Meta.Publisher, Latest: l.V.Version, Class: p.Class, CodeReasons: p.CodeReasons,
 		Placement: mf.EffectivePlacement(), RequiresHost: mf.HostRequirement(),
 		Repository: l.V.Release.Source.Repository, Commit: l.V.Release.Source.Commit,
-		Install:  "hearthloom ember install " + em.Meta.Name + " --registry " + siteURL,
+		Install:  "hearthloom ember install " + em.Meta.Name + " \\\n  --registry " + siteURL,
 		JSONPath: "/" + API + "/embers/" + em.Meta.Name + "/",
-		Tags:     em.Meta.Tags, UIPages: mf.UIPages(),
+		Tags:     em.Meta.Tags, UIPages: uiLabels(mf.UI),
 	}
 	if em.Publisher != nil {
 		d.PublisherName = em.Publisher.DisplayName
@@ -179,8 +180,12 @@ func emberData(base func(string, string, string) common, siteURL string, em *Emb
 	for _, c := range p.Contributions {
 		d.Items = append(d.Items, itemRow{c.Kind, c.Path, c.Title})
 	}
+	seen := map[string]bool{}
 	for k := range mf.Launch {
-		d.Platforms = append(d.Platforms, k)
+		if name := platformName(k); !seen[name] {
+			seen[name] = true
+			d.Platforms = append(d.Platforms, name)
+		}
 	}
 	sort.Strings(d.Platforms)
 	for _, pe := range mf.Publish {
@@ -200,4 +205,71 @@ func emberData(base func(string, string, string) common, siteURL string, em *Emb
 		})
 	}
 	return d
+}
+
+// platformName says which machines a launch key runs on, in plain words.
+func platformName(key string) string {
+	switch key {
+	case "darwin":
+		return "Mac"
+	case "linux":
+		return "Linux"
+	case "aarch64-apple-darwin":
+		return "Mac (Apple silicon)"
+	case "x86_64-apple-darwin":
+		return "Mac (Intel)"
+	case "x86_64-unknown-linux-gnu", "x86_64-unknown-linux-musl":
+		return "Linux (x86-64)"
+	case "aarch64-unknown-linux-gnu", "aarch64-unknown-linux-musl":
+		return "Linux (ARM64)"
+	}
+	return key
+}
+
+// uiLabels lists the dashboard pages a manifest's ui block adds, as
+// "label (where it appears)", each once.
+func uiLabels(raw json.RawMessage) []string {
+	var ui map[string]json.RawMessage
+	if len(raw) == 0 || json.Unmarshal(raw, &ui) != nil {
+		return nil
+	}
+	where := map[string]string{
+		"nav": "top bar", "visualize": "Visualize menu", "hamburger": "main menu",
+		"desk": "Desk widget", "card": "its Integrations card",
+	}
+	kinds := make([]string, 0, len(ui))
+	for k := range ui {
+		kinds = append(kinds, k)
+	}
+	sort.Strings(kinds)
+	type entry struct {
+		Label string `json:"label"`
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, k := range kinds {
+		var many []entry
+		if json.Unmarshal(ui[k], &many) != nil {
+			var one entry
+			if json.Unmarshal(ui[k], &one) != nil {
+				continue
+			}
+			many = []entry{one}
+		}
+		place := where[k]
+		if place == "" {
+			place = k
+		}
+		for _, e := range many {
+			if e.Label == "" {
+				continue
+			}
+			item := e.Label + " (" + place + ")"
+			if !seen[item] {
+				seen[item] = true
+				out = append(out, item)
+			}
+		}
+	}
+	return out
 }

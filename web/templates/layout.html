@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark light">
 <title>{{.Title}}</title>
 <meta name="description" content="{{.Description}}">
 <link rel="stylesheet" href="/assets/style.css">
@@ -13,21 +14,31 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <nav class="wrap" aria-label="Main">
-    <a class="brand" href="/">Hearthloom <span>embers</span></a>
-    <ul>
+    <a class="brand" href="/" aria-label="Hearthloom embers, home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Hearthloom</span>
+      <span class="brand-sub">embers</span>
+    </a>
+    <ul class="nav-links">
       <li><a href="/embers/"{{if eq .Path "/embers/"}} aria-current="page"{{end}}>Gallery</a></li>
       <li><a href="/publish/"{{if eq .Path "/publish/"}} aria-current="page"{{end}}>Publish</a></li>
       <li><a href="/security/"{{if eq .Path "/security/"}} aria-current="page"{{end}}>Security</a></li>
+      <li><a class="button button-quiet" href="{{.Hosted}}">Get a hosted node</a></li>
     </ul>
   </nav>
 </header>
-<main id="main" class="wrap">
+<main id="main">
 {{template "content" .}}
 </main>
 <footer class="site-footer">
-  <div class="wrap">
+  <div class="wrap footer-grid">
     <p>The public ember registry for <a href="{{.Project}}">Hearthloom</a>, operated by Metavert LLC.</p>
-    <p><a href="/terms/">Terms</a> · <a href="/security/">Security</a> · <a href="/removed/">Removed embers</a> · <a href="{{.Source}}">This registry on GitHub</a></p>
+    <ul class="footer-links">
+      <li><a href="/terms/">Terms</a></li>
+      <li><a href="/security/">Security</a></li>
+      <li><a href="/removed/">Removed embers</a></li>
+      <li><a href="{{.Source}}">Source</a></li>
+    </ul>
   </div>
 </footer>
 </body>
