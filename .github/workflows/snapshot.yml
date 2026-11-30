@@ -22,3 +22,21 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     secrets:
       SNAPSHOT_KEY: ${{ secrets.SNAPSHOT_KEY }}
+
+  keepalive:
+    # GitHub switches off scheduled workflows in a public repository after
+    # 60 days with no activity, and the snapshot would expire a week later.
+    # Re-enabling this workflow through the API on every run keeps the
+    # schedule on with no commit and no person. The token here can manage
+    # Actions and nothing else (a commit-based keepalive would need write
+    # access to the code, and branch protection would refuse it anyway).
+    name: keep this schedule enabled
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Re-enable the daily snapshot workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh api --method PUT "repos/$GH_REPO/actions/workflows/snapshot.yml/enable"

@@ -40,7 +40,7 @@ approval by any other key fails the checks.
   yours isn't on the list.
 
 By submitting, you confirm you may distribute the ember under its licence
-and grant the rights in the [terms](https://hearthloom.metavert.io/terms/).
+and grant the rights in the registry's terms (the site's `/terms/` page).
 
 ## Names
 

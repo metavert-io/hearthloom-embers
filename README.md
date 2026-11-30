@@ -6,7 +6,9 @@ personal agent that keeps your memory in one file on your own machine.
 
 It is the registry's source of truth. Every change is a pull request; on
 merge, GitHub Actions checks everything again and publishes a static site
-at **https://hearthloom.metavert.io**:
+at the address in [`registry.json`](registry.json) (`url` — the one place
+the site's address is written; the workflows and pages read it from
+there):
 
 - the gallery people browse: `/embers/`, `/embers/<name>/`, plus
   `/publish/`, `/terms/`, `/security/` and `/removed/`;
@@ -19,16 +21,17 @@ before it is listed.
 ## Using it from a node
 
 A registry is always optional: a node with none configured works fully,
-and installing an ember from a folder or a zip stays supported. To use this
-one:
+and installing an ember from a folder or a zip stays supported. Hearthloom
+calls this registry `public`:
 
 ```sh
-hearthloom ember search --registry https://hearthloom.metavert.io
-hearthloom ember info hpresence --registry https://hearthloom.metavert.io
-hearthloom ember install hpresence --registry https://hearthloom.metavert.io
+hearthloom ember search --registry public
+hearthloom ember info hpresence --registry public
+hearthloom ember install hpresence --registry public
 ```
 
-(or set `HEARTHLOOM_REGISTRY_URL=https://hearthloom.metavert.io`).
+(or set `HEARTHLOOM_EMBER_REGISTRY=public`). Older nodes take the address
+itself — the `url` in `registry.json` — in place of `public`.
 
 Before installing, the node fetches the package, checks its sha256, the
 publisher's Ed25519 signature over the release, the registry's approval,
@@ -39,7 +42,13 @@ Newer nodes also check `registry/v1/keys.json` (the registry's keys, signed
 by a root key whose fingerprint they pin), `snapshot.json` (a daily signed
 hash of every file they read) and `revocations.json` (withdrawn and blocked
 versions). The protocol is described in the Hearthloom repository's
-`docs/registry-protocol.md`.
+[`docs/registry-protocol.md`](https://github.com/metavert-io/hearthloom/blob/main/docs/registry-protocol.md).
+
+A version is **published when it is approved**: every version record the
+site serves carries the time of its approval as `publishedAt` (the v2
+approval's `approvedAt`), and a publisher's retired key counts only for
+versions approved before it was retired. `release.json` has no
+`publishedAt` of its own.
 
 ## Repository layout
 
@@ -190,16 +199,37 @@ and the v2 approval (`reviewed=human`). Commit it to the pull request; the
 
 `hlreg keys sign --root <path> --approval <pubkey> --snapshot <pubkey>`
 writes `registry/keys.json` and pins the root in `registry.json`. Signing it
-again (a new snapshot key, a rotated root, before it expires) raises its
-version.
+again (a new snapshot key, before it expires) raises its version.
+
+To **rotate the root**, make the new one with `keys root-init`, then sign
+with both key files and name the outgoing one:
+
+```sh
+./hlreg keys sign --root old-root.key --root new-root.key --retired-root <old root's public key> \
+  --approval <pubkey> --snapshot <pubkey>
+```
+
+The new list names only the new root under `root` and the old one under
+`retiredRoot`, and carries both signatures: a node that trusted the old
+root verifies it and from then on trusts only the new one. The pull
+request is checked against the old pin on `main`; `registry.json` pins the
+new root once it merges.
 
 **Workflows.** `pr.yml` checks pull requests (built from the base branch's
 code, never the pull request's, with no secrets), and reports "approvals
 present" separately. `publish.yml` (on push to `main`) and `snapshot.yml`
 (daily) both run `deploy.yml`: check with approvals required, copy new
 packages to the `packages` release, build, sign the snapshot and deploy to
-GitHub Pages. `ci.yml` runs `go vet` and `go test`. `scripts/check-public.sh`
-scans the repository for anything that shouldn't be public.
+GitHub Pages. GitHub switches off scheduled workflows in a public
+repository after 60 days without activity, which would let the snapshot
+expire; so `snapshot.yml` also re-enables itself through the API each day
+(a job holding only `actions: write`). `ci.yml` runs `gofmt`, `go vet` and
+`go test`.
+
+**Before every push**, run `bash scripts/check-public.sh` and check its
+exit status (it is 1 when anything is found). It scans tracked files and
+history for personal details, using `local/publish-denylist.txt` (kept out
+of git) and the shared list in `~/.config/open-source-prep/`.
 
 ## Licence
 
