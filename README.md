@@ -201,6 +201,12 @@ and the v2 approval (`reviewed=human`). Commit it to the pull request; the
 writes `registry/keys.json` and pins the root in `registry.json`. Signing it
 again (a new snapshot key, before it expires) raises its version.
 
+The first `keys.json` goes onto `main` directly, before branch protection
+is switched on: a pull request is checked against the root pinned on
+`main`, and before the ceremony there is none, so a pull request carrying
+the first keys can never pass. Anyone setting up a registry from this one
+does the same.
+
 To **rotate the root**, make the new one with `keys root-init`, then sign
 with both key files and name the outgoing one:
 
@@ -212,15 +218,18 @@ with both key files and name the outgoing one:
 The new list names only the new root under `root` and the old one under
 `retiredRoot`, and carries both signatures: a node that trusted the old
 root verifies it and from then on trusts only the new one. The pull
-request is checked against the old pin on `main`; `registry.json` pins the
-new root once it merges.
+request is checked against the old pin on `main`, and also against the
+new pin it writes to `registry.json`, which is what deploy uses once it
+merges; `registry.json` pins exactly the roots `keys.json` lists.
 
 **Workflows.** `pr.yml` checks pull requests (built from the base branch's
 code, never the pull request's, with no secrets), and reports "approvals
 present" separately. `publish.yml` (on push to `main`) and `snapshot.yml`
 (daily) both run `deploy.yml`: check with approvals required, copy new
 packages to the `packages` release, build, sign the snapshot and deploy to
-GitHub Pages. GitHub switches off scheduled workflows in a public
+GitHub Pages. A package that can't be fetched leaves its version out of
+the site with a warning in the run's summary (`--unlist-missing`) rather
+than stopping the deploy; it is listed again once it can be fetched. GitHub switches off scheduled workflows in a public
 repository after 60 days without activity, which would let the snapshot
 expire; so `snapshot.yml` also re-enables itself through the API each day
 (a job holding only `actions: write`). `ci.yml` runs `gofmt`, `go vet` and

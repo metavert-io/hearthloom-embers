@@ -65,6 +65,25 @@ func inline(s string) string {
 	return b.String()
 }
 
+// code writes s as inline code on one line: a backtick can't close it
+// and a line break can't start a line of its own.
+func code(s string) string {
+	var b strings.Builder
+	b.WriteByte('`')
+	for _, r := range s {
+		switch {
+		case r == '`':
+			b.WriteRune('\'')
+		case r < 0x20 || r == 0x7f || r == 0x2028 || r == 0x2029 || r == 0x85:
+			b.WriteRune(' ')
+		default:
+			b.WriteRune(r)
+		}
+	}
+	b.WriteByte('`')
+	return b.String()
+}
+
 // Summary writes the review for the report's reviewed versions, then its
 // problems, then other changed files.
 func Summary(rep *check.Report) string {
@@ -110,7 +129,7 @@ func problems(b *strings.Builder, title string, ps []registry.Problem) {
 		if where == "" {
 			where = "(pull request)"
 		}
-		fmt.Fprintf(b, "- `%s`: %s\n", strings.ReplaceAll(where, "`", "'"), inline(p.Message))
+		fmt.Fprintf(b, "- %s: %s\n", code(where), inline(p.Message))
 	}
 	b.WriteString("\n")
 }
@@ -122,7 +141,7 @@ func Version(b *strings.Builder, rep *check.Report, v *check.Version) {
 	if !v.New {
 		status = "approval changed"
 	}
-	fmt.Fprintf(b, "## %s %s — by %s (%s)\n\n", v.Name, v.Version, rel.Publisher, status)
+	fmt.Fprintf(b, "## %s %s — by %s (%s)\n\n", inline(v.Name), inline(v.Version), inline(rel.Publisher), status)
 	p := v.Package
 	if p == nil {
 		fmt.Fprintf(b, "The package couldn't be inspected: %s\n\n", inline(v.PackageErr))
@@ -136,10 +155,10 @@ func Version(b *strings.Builder, rep *check.Report, v *check.Version) {
 		fmt.Fprintf(b, "| Class | %s |\n", class)
 	}
 	fmt.Fprintf(b, "| Scopes | %s |\n", scopeLine(rel.Scopes))
-	fmt.Fprintf(b, "| Package | sha256 `%s`, %d bytes |\n", rel.ArtifactSHA256, rel.ArtifactSize)
+	fmt.Fprintf(b, "| Package | sha256 %s, %d bytes |\n", code(rel.ArtifactSHA256), rel.ArtifactSize)
 	fmt.Fprintf(b, "| Fetched from | %s |\n", inline(orDash(v.PackageFrom)))
 	if rel.Source.Repository != "" {
-		fmt.Fprintf(b, "| Source | %s at `%s` |\n", inline(rel.Source.Repository), rel.Source.Commit)
+		fmt.Fprintf(b, "| Source | %s at %s |\n", inline(rel.Source.Repository), code(rel.Source.Commit))
 	} else {
 		b.WriteString("| Source | not given |\n")
 	}
@@ -155,7 +174,7 @@ func Version(b *strings.Builder, rep *check.Report, v *check.Version) {
 		b.WriteString("| Published | not yet: a version is published when it is approved |\n")
 	}
 	if v.Removal != nil {
-		fmt.Fprintf(b, "| Removed | %s: %s |\n", v.Removal.Action, inline(v.Removal.Reason))
+		fmt.Fprintf(b, "| Removed | %s: %s |\n", inline(v.Removal.Action), inline(v.Removal.Reason))
 	}
 	if v.Prev != "" {
 		fmt.Fprintf(b, "| Compared with | %s (the previous approved version) |\n", v.Prev)
@@ -181,7 +200,7 @@ func Version(b *strings.Builder, rep *check.Report, v *check.Version) {
 			b.WriteString("\n")
 		}
 	}
-	b.WriteString("### Manifest (`" + p.ManifestName + "`)\n\n")
+	b.WriteString("### Manifest (" + code(p.ManifestName) + ")\n\n")
 	block(b, "json", prettyJSON(p.ManifestRaw))
 	b.WriteString("### Files\n\n")
 	files := strings.Builder{}
@@ -205,17 +224,17 @@ func Version(b *strings.Builder, rep *check.Report, v *check.Version) {
 		}
 	}
 	for _, c := range p.Contributions {
-		fmt.Fprintf(b, "#### %s `%s` — %s\n\n", c.Kind, strings.ReplaceAll(c.Path, "`", "'"), inline(c.Title))
+		fmt.Fprintf(b, "#### %s %s — %s\n\n", c.Kind, code(c.Path), inline(c.Title))
 		if c.Kind == "skill" {
 			b.WriteString("`SKILL.md`:\n\n")
 		}
 		block(b, "text", c.Text)
 		for _, f := range c.Files {
 			if f.Binary {
-				fmt.Fprintf(b, "`%s` — binary, %d bytes, sha256 `%s` (not shown)\n\n", strings.ReplaceAll(f.Path, "`", "'"), f.Size, f.SHA256)
+				fmt.Fprintf(b, "%s — binary, %d bytes, sha256 %s (not shown)\n\n", code(f.Path), f.Size, code(f.SHA256))
 				continue
 			}
-			fmt.Fprintf(b, "`%s`:\n\n", strings.ReplaceAll(f.Path, "`", "'"))
+			fmt.Fprintf(b, "%s:\n\n", code(f.Path))
 			block(b, "text", f.Text)
 		}
 		if v.Prev == "" {
@@ -246,7 +265,7 @@ func Version(b *strings.Builder, rep *check.Report, v *check.Version) {
 				}
 			}
 			if !found {
-				fmt.Fprintf(b, "_%s `%s` was in %s and is gone._\n\n", c.Kind, strings.ReplaceAll(c.Path, "`", "'"), v.Prev)
+				fmt.Fprintf(b, "_%s %s was in %s and is gone._\n\n", c.Kind, code(c.Path), inline(v.Prev))
 			}
 		}
 	}
@@ -269,7 +288,7 @@ func scopeLine(scopes []string) string {
 		if w == "" {
 			w = "unknown scope"
 		}
-		parts = append(parts, fmt.Sprintf("`%s` (%s)", s, w))
+		parts = append(parts, fmt.Sprintf("%s (%s)", code(s), w))
 	}
 	return strings.Join(parts, ", ")
 }
@@ -284,7 +303,7 @@ func approvalLine(v *check.Version) string {
 	}
 	if len(a.Public) > 0 {
 		ap := a.Public[0]
-		parts = append(parts, fmt.Sprintf("v2 public ✓ (%s, reviewed=%s, by %s at %s)", ap.Class, ap.Reviewed, inline(ap.Approver), ap.ApprovedAt))
+		parts = append(parts, fmt.Sprintf("v2 public ✓ (%s, reviewed=%s, by %s at %s)", inline(ap.Class), inline(ap.Reviewed), inline(ap.Approver), inline(ap.ApprovedAt)))
 	} else {
 		parts = append(parts, "no v2 public approval")
 	}
@@ -468,24 +487,24 @@ func other(b *strings.Builder, rep *check.Report) {
 		}
 		switch {
 		case ch.Old == nil:
-			fmt.Fprintf(b, "`%s` (new):\n\n", ch.Path)
+			fmt.Fprintf(b, "%s (new):\n\n", code(ch.Path))
 			block(b, "json", string(ch.New))
 		case ch.New == nil:
-			fmt.Fprintf(b, "`%s` was deleted.\n\n", ch.Path)
+			fmt.Fprintf(b, "%s was deleted.\n\n", code(ch.Path))
 		default:
 			d, ok := textdiff.Unified("main/"+ch.Path, "this/"+ch.Path, string(ch.Old), string(ch.New), 3)
 			if !ok {
-				fmt.Fprintf(b, "`%s` changed (too much to diff).\n\n", ch.Path)
+				fmt.Fprintf(b, "%s changed (too much to diff).\n\n", code(ch.Path))
 				continue
 			}
-			fmt.Fprintf(b, "`%s`:\n\n", ch.Path)
+			fmt.Fprintf(b, "%s:\n\n", code(ch.Path))
 			block(b, "diff", d)
 		}
 	}
 	if len(rep.OtherFiles) > 0 {
 		b.WriteString("Files outside the registry's source changed:\n\n")
 		for _, f := range rep.OtherFiles {
-			fmt.Fprintf(b, "- `%s`\n", strings.ReplaceAll(f, "`", "'"))
+			fmt.Fprintf(b, "- %s\n", code(f))
 		}
 		b.WriteString("\n")
 	}

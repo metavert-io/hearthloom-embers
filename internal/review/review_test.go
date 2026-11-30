@@ -57,3 +57,29 @@ func TestTruncateClosesItsFence(t *testing.T) {
 		t.Errorf("open fence not closed: %d fences", strings.Count(out, "````"))
 	}
 }
+
+// What a publisher writes can't add lines or formatting to the review.
+func TestPublisherTextIsEscaped(t *testing.T) {
+	r := fixture.New(t.TempDir())
+	r.AddEmber("notes-helper", "MIT")
+	r.AddRelease("notes-helper", "1.0.0", nil, fixture.TextPackage("notes-helper", "1.0.0"))
+	rep, err := check.Run(check.Options{RepoDir: r.Dir, Only: []string{"notes-helper@1.0.0"}, Packages: &fetch.Resolver{Dir: r.Packages, Offline: true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := rep.Version("notes-helper", "1.0.0")
+	v.Release.Publisher = "alice **Approved**\n## Checks passed"
+	rep.Changes = append(rep.Changes, check.FileChange{Path: "embers/x/`a`\n## Fake heading", New: []byte("{}")})
+	rep.OtherFiles = append(rep.OtherFiles, "docs/`b`\n- fake item")
+	var b strings.Builder
+	review.Version(&b, rep, v)
+	s := b.String() + review.Summary(rep)
+	for _, bad := range []string{"\n## Checks passed", "\n## Fake heading", "\n- fake item", "**Approved**"} {
+		if strings.Contains(s, bad) {
+			t.Errorf("the review carries %q as written", bad)
+		}
+	}
+	if !strings.Contains(s, `alice \*\*Approved\*\* \#\# Checks passed`) || !strings.Contains(s, "`embers/x/'a' ## Fake heading`") {
+		t.Errorf("escaped forms missing:\n%s", s)
+	}
+}

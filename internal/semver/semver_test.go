@@ -28,3 +28,15 @@ func TestOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestLongNumericPrereleases(t *testing.T) {
+	big, bigger := "1.0.0-18446744073709551616", "1.0.0-18446744073709551617" // past uint64
+	a, _ := Parse(big)
+	b, _ := Parse(bigger)
+	if Compare(a, b) != -1 || Compare(b, a) != 1 || Compare(a, a) != 0 {
+		t.Fatalf("%d %d %d", Compare(a, b), Compare(b, a), Compare(a, a))
+	}
+	if !Less("1.0.0-9", "1.0.0-10") || !Less("1.0.0-99999999999999999999", "1.0.0-100000000000000000000") || !Less("1.0.0-99", "1.0.0-a") {
+		t.Fatal("numeric order")
+	}
+}

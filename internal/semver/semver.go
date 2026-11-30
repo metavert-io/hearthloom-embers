@@ -107,10 +107,14 @@ func Compare(a, b Version) int {
 		xn, yn := allDigits(x), allDigits(y)
 		switch {
 		case xn && yn:
-			xi, _ := strconv.ParseUint(x, 10, 64)
-			yi, _ := strconv.ParseUint(y, 10, 64)
-			if xi < yi {
+			// compared as numbers of any length: fewer digits is smaller,
+			// then digit by digit (a uint64 would saturate)
+			x, y = strings.TrimLeft(x, "0"), strings.TrimLeft(y, "0")
+			switch {
+			case len(x) < len(y), len(x) == len(y) && x < y:
 				return -1
+			case x == y:
+				continue
 			}
 			return 1
 		case xn:
