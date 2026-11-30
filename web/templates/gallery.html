@@ -1,0 +1,29 @@
+{{define "content"}}
+<h1>Ember gallery</h1>
+<p class="lede">Every ember in the public registry. Each version was read by a person before it was listed.</p>
+<form id="search" class="search" role="search" hidden>
+  <label for="q">Filter</label>
+  <input id="q" name="q" type="search" placeholder="Type to filter by name, description or what it brings" autocomplete="off">
+  <p id="count" class="meta" aria-live="polite"></p>
+</form>
+{{if .Cards}}
+<ul id="embers" class="cards">
+  {{range .Cards}}{{template "card" .}}{{end}}
+</ul>
+{{else}}
+<p>No embers are listed yet.</p>
+{{end}}
+<script src="/assets/search.js"></script>
+{{end}}
+
+{{define "card"}}
+<li class="card" data-search="{{.Search}}">
+  <article>
+    <h2><a href="/embers/{{.Name}}/">{{.DisplayName}}</a></h2>
+    <p class="meta"><span class="tag tag-{{.Class}}">{{if eq .Class "text"}}Text only{{else}}Runs code{{end}}</span> {{.Latest}} · by {{.Publisher}}</p>
+    <p>{{.Description}}</p>
+    {{if or .Recipes .Skills}}<p class="meta">Brings {{.Recipes}} recipe(s), {{.Skills}} skill(s)</p>{{end}}
+    {{if .Tags}}<p class="meta">{{join .Tags " · "}}</p>{{end}}
+  </article>
+</li>
+{{end}}

@@ -1,0 +1,83 @@
+{{define "content"}}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/embers/">Gallery</a> / {{.Name}}</nav>
+<article class="ember">
+  <header>
+    <h1>{{.DisplayName}}</h1>
+    <p class="lede">{{.Description}}</p>
+    <p class="meta">
+      <span class="tag tag-{{.Class}}">{{if eq .Class "text"}}Text only{{else}}Runs code{{end}}</span>
+      Version {{.Latest}} · published by <strong>{{if .PublisherName}}{{.PublisherName}}{{else}}{{.Publisher}}{{end}}</strong> as <code>{{.Publisher}}</code>{{if .PublisherLogin}} · GitHub <a href="https://github.com/{{.PublisherLogin}}">@{{.PublisherLogin}}</a>{{end}}
+      {{if .License}} · {{.License}}{{end}}
+    </p>
+  </header>
+
+  <section aria-labelledby="install">
+    <h2 id="install">Install</h2>
+    <pre><code>{{.Install}}</code></pre>
+    <p>Your node fetches the package, checks its hash, the publisher's signature and this registry's approval, then shows you what it asks for before anything is granted.</p>
+  </section>
+
+  <section aria-labelledby="access">
+    <h2 id="access">What it can do</h2>
+    {{if .Scopes}}
+    <ul>
+      {{range .Scopes}}<li><code>{{.Scope}}</code>: {{if .Words}}{{.Words}}{{else}}a scope this page doesn't describe{{end}}</li>{{end}}
+    </ul>
+    {{else}}
+    <p>It asks for no access to your record.</p>
+    {{end}}
+    {{if eq .Class "text"}}
+    <p>It is <strong>text only</strong>: recipes and skills, with no program, no dashboard pages and no public files. Nothing it brings reaches an agent until you adopt it.</p>
+    {{else}}
+    <p>It <strong>runs code</strong>:</p>
+    <ul>{{range .CodeReasons}}<li>{{.}}</li>{{end}}</ul>
+    {{end}}
+    <dl class="facts">
+      <dt>Where it runs</dt><dd>{{if eq .Placement "local"}}Only on your own machine (it reads this machine){{else if eq .Placement "cloud"}}On an always-on node{{else}}Anywhere{{end}}</dd>
+      {{if .Platforms}}<dt>Platforms</dt><dd>{{join .Platforms ", "}}</dd>{{end}}
+      {{if .RequiresHost}}<dt>Needs Hearthloom</dt><dd>{{.RequiresHost}}</dd>{{end}}
+      {{if .PublicFiles}}<dt>Public files it serves</dt><dd>{{join .PublicFiles ", "}}</dd>{{end}}
+      {{if .UIPages}}<dt>Dashboard pages</dt><dd>{{join .UIPages "; "}}</dd>{{end}}
+    </dl>
+  </section>
+
+  {{if .Items}}
+  <section aria-labelledby="brings">
+    <h2 id="brings">Recipes and skills</h2>
+    <ul>
+      {{range .Items}}<li>{{if eq .Kind "recipe"}}Recipe{{else}}Skill{{end}}: <strong>{{.Title}}</strong> <span class="meta">({{.Path}})</span></li>{{end}}
+    </ul>
+  </section>
+  {{end}}
+
+  <section aria-labelledby="versions">
+    <h2 id="versions">Versions</h2>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Version</th><th scope="col">Published</th><th scope="col">Scopes</th><th scope="col">Class</th><th scope="col">Review</th></tr></thead>
+      <tbody>
+      {{range .Versions}}
+        <tr>
+          <td>{{.Version}}{{if .Yanked}} <span class="tag tag-warn">withdrawn</span>{{end}}</td>
+          <td>{{.Published}}</td>
+          <td>{{if .Scopes}}{{join .Scopes ", "}}{{else}}none{{end}}</td>
+          <td>{{.Class}}</td>
+          <td>{{if .Reviewed}}Reviewed by a person{{else}}Registry-approved{{end}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="source">
+    <h2 id="source">Source</h2>
+    <dl class="facts">
+      {{if .Repository}}<dt>Built from</dt><dd><a href="{{.Repository}}">{{.Repository}}</a>{{if .Commit}} at <code>{{.Commit}}</code>{{end}}</dd>{{end}}
+      {{if .Homepage}}<dt>Homepage</dt><dd><a href="{{.Homepage}}">{{.Homepage}}</a></dd>{{end}}
+      {{if .SourceURL}}<dt>Source code</dt><dd><a href="{{.SourceURL}}">{{.SourceURL}}</a></dd>{{end}}
+      <dt>Registry record</dt><dd><a href="{{.JSONPath}}">{{.JSONPath}}</a> (JSON)</dd>
+    </dl>
+  </section>
+</article>
+{{end}}

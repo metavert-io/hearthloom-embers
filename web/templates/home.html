@@ -1,0 +1,49 @@
+{{define "content"}}
+<section class="hero">
+  <h1>Embers for Hearthloom</h1>
+  <p class="lede">Hearthloom is an open-source personal agent that keeps your memory in one file on your own machine. Embers add to it: programs that bring in what you choose, and recipes and skills your agents can use.</p>
+  <p class="lede">Every version listed here is signed by its publisher and read by a person before it is listed. Your node checks both signatures before it installs anything, and asks you before an ember gets any access.</p>
+  <ul class="actions">
+    <li><a class="button" href="/embers/">Browse the gallery</a></li>
+    <li><a class="button secondary" href="{{.Hosted}}">Get a hosted node at Hearthlaunch</a></li>
+    <li><a class="button secondary" href="{{.Project}}">Hearthloom on GitHub</a></li>
+  </ul>
+  <form class="search" action="/embers/" method="get" role="search">
+    <label for="home-q">Search embers</label>
+    <input id="home-q" name="q" type="search" placeholder="presence, tesla, recipes…" autocomplete="off">
+    <button type="submit">Search</button>
+  </form>
+</section>
+
+<section aria-labelledby="listed">
+  <h2 id="listed">In the registry</h2>
+  {{if .Cards}}
+  <ul class="cards">
+    {{range .Cards}}{{template "card" .}}{{end}}
+  </ul>
+  {{else}}
+  <p>No embers are listed yet.</p>
+  {{end}}
+</section>
+
+<section aria-labelledby="how">
+  <h2 id="how">How it works</h2>
+  <ol class="steps">
+    <li><strong>Publishers sign.</strong> A publisher signs each release with their own key, kept on their own machine.</li>
+    <li><strong>A person reviews.</strong> Automated checks run on every pull request; then a maintainer reads the manifest, what changed and the full text of every recipe and skill, and approves that exact version.</li>
+    <li><strong>Your node verifies.</strong> It checks the package's hash, the publisher's signature and the registry's approval, then shows you what the ember asks for. Nothing is granted until you say so.</li>
+  </ol>
+  <p>Point your node at this registry with <code>--registry {{.SiteURL}}</code>. Using a registry is always optional; you can install an ember from a folder or a zip instead.</p>
+</section>
+{{end}}
+
+{{define "card"}}
+<li class="card" data-search="{{.Search}}">
+  <article>
+    <h3><a href="/embers/{{.Name}}/">{{.DisplayName}}</a></h3>
+    <p class="meta"><span class="tag tag-{{.Class}}">{{if eq .Class "text"}}Text only{{else}}Runs code{{end}}</span> {{.Latest}} · by {{.Publisher}}</p>
+    <p>{{.Description}}</p>
+    {{if or .Recipes .Skills}}<p class="meta">Brings {{.Recipes}} recipe(s), {{.Skills}} skill(s)</p>{{end}}
+  </article>
+</li>
+{{end}}

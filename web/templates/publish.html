@@ -1,0 +1,39 @@
+{{define "content"}}
+<h1>Publish an ember</h1>
+<p class="lede">Embers are listed by pull request to <a href="{{.Source}}">the registry's repository</a>. Every version is checked automatically and then read by a person before it is listed.</p>
+
+<h2>Who may publish</h2>
+<ul>
+  <li><strong>Text embers</strong> (recipes and skills only: no program, no pages, no public files) — anyone with a GitHub account at least 14 days old.</li>
+  <li><strong>Code embers</strong> — invited publishers for now. A code ember's release names its public source repository and the commit it was built from.</li>
+</ul>
+
+<h2>Steps</h2>
+<ol class="steps">
+  <li>Make a publisher key once, and keep it on your own machine:
+    <pre><code>hearthloom ember keygen --out ember.key</code></pre></li>
+  <li>Pack your ember and sign the package:
+    <pre><code>hearthloom ember pack ./my-ember
+hearthloom ember sign --key ember.key --package my-ember-0.1.0.zip --publisher yourhandle --json</code></pre></li>
+  <li>Put the zip somewhere public over https (a GitHub release asset works), and note its address.</li>
+  <li>In a fork of the registry, add:
+    <ul>
+      <li><code>publishers/yourhandle.json</code> — your handle, display name, public key and your GitHub account's numeric id (first time only);</li>
+      <li><code>embers/my-ember/ember.json</code> — display name, description, licence, links;</li>
+      <li><code>embers/my-ember/0.1.0/release.json</code> — the signed release record, with <code>source.url</code> set to the zip's address.</li>
+    </ul></li>
+  <li>Open a pull request. The checks fetch your zip, verify the signature and read the package; the job summary shows exactly what the reviewer will read.</li>
+  <li>A maintainer reviews it, adds the registry's approval and merges. The site updates within minutes.</li>
+</ol>
+
+<h2>Rules</h2>
+<ul>
+  <li><strong>Names</strong> are 1–40 characters of a–z, 0–9 and hyphens, first come, first served. Names that claim authority (for example <code>official</code>, <code>verified</code>, <code>hearthloom-…</code>) are reserved, and names that read like an existing one are looked at closely.</li>
+  <li><strong>Licences</strong>: code embers use an OSI-approved licence with public source; text embers use a licence that allows redistribution (MIT, Apache-2.0, CC-BY-4.0 or similar).</li>
+  <li><strong>Scopes</strong>: an ember asks for the least it needs, from <code>read</code>, <code>ingest</code> and <code>notify</code>. A text ember asks for none.</li>
+  <li><strong>Text</strong> in recipes and skills is plain, readable UTF-8: no invisible or direction-changing characters.</li>
+  <li><strong>Releases are permanent.</strong> A merged release record never changes; publish a new version instead.</li>
+  <li>Only the GitHub accounts named in your publisher record may change your publisher record and your embers.</li>
+</ul>
+<p>The registry may list, decline or remove anything; see the <a href="/terms/">terms</a>.</p>
+{{end}}
