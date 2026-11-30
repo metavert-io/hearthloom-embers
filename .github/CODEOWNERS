@@ -1,0 +1,3 @@
+# Every change needs the maintainer's review. CI separately checks that a
+# publisher's files are changed only by the GitHub accounts their record names.
+*       @jonradoff

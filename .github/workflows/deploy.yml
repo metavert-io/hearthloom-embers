@@ -1,0 +1,93 @@
+# Builds and deploys the site. Called by publish.yml (on every push to
+# main) and snapshot.yml (daily, to re-sign the snapshot before it
+# expires). Only the snapshot key is a secret here; approvals are made on
+# a maintainer's machine and arrive already signed.
+name: Deploy site
+
+on:
+  workflow_call:
+    secrets:
+      SNAPSHOT_KEY:
+        required: true
+
+permissions: {}
+
+jobs:
+  build:
+    name: check and build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # read the repository; add new packages to the `packages` release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: go vet and test
+        run: |
+          go vet ./...
+          go test ./...
+      - name: Build hlreg
+        run: go build -o "$RUNNER_TEMP/hlreg" ./cmd/hlreg
+      - name: Download the packages already published
+        run: |
+          mkdir -p packages
+          : > published.txt
+          if gh release view packages > /dev/null 2>&1; then
+            gh release view packages --json assets --jq '.assets[].name' > published.txt
+            if [ -s published.txt ]; then
+              gh release download packages --dir packages --pattern '*.zip'
+            fi
+          fi
+      - name: Fetch new packages from their source
+        run: |
+          "$RUNNER_TEMP/hlreg" fetch --packages packages > new-packages.txt
+          cat new-packages.txt
+      - name: Check, with approvals required
+        run: |
+          "$RUNNER_TEMP/hlreg" check --require-approvals --all --offline --packages packages --summary "$GITHUB_STEP_SUMMARY"
+      - name: Add new packages to the packages release (never replacing one)
+        run: |
+          if [ ! -s new-packages.txt ]; then echo "No new packages."; exit 0; fi
+          if ! gh release view packages > /dev/null 2>&1; then
+            gh release create packages --title "Ember packages" \
+              --notes "Every listed ember package, named by its sha256 and served from the registry's own domain at /packages/<sha256>.zip. Assets are never replaced."
+          fi
+          while read -r f; do
+            if grep -qxF "$f" published.txt; then echo "Already published: $f"; continue; fi
+            gh release upload packages "packages/$f"
+          done < new-packages.txt
+      - name: Build the site
+        run: |
+          "$RUNNER_TEMP/hlreg" build --out _site --packages packages
+      - name: Sign the snapshot
+        env:
+          SNAPSHOT_KEY: ${{ secrets.SNAPSHOT_KEY }}
+        run: |
+          url=$(jq -r .url registry.json)
+          curl -fsS --max-time 30 "$url/registry/v1/snapshot.json" -o previous-snapshot.json || rm -f previous-snapshot.json
+          "$RUNNER_TEMP/hlreg" snapshot --site _site --previous previous-snapshot.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+          include-hidden-files: true # .well-known/ and .nojekyll; v5 leaves hidden files out otherwise
+
+  deploy:
+    name: deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

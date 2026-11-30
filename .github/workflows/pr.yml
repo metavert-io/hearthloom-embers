@@ -1,0 +1,77 @@
+# Checks a pull request with hlreg built from the BASE branch, so a pull
+# request can't change the checker that judges it. No secrets are
+# available here, and the token is read-only. Never pull_request_target.
+name: Pull request
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the base branch's tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .base-tool
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: .base-tool/go.mod
+          cache: false
+      - name: Build hlreg from the base branch
+        run: go -C .base-tool build -o "$RUNNER_TEMP/hlreg" ./cmd/hlreg
+      - name: Look up the author's account age
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          created=$(gh api "users/$AUTHOR" --jq .created_at)
+          echo "HLREG_PR_AUTHOR_CREATED_AT=$created" >> "$GITHUB_ENV"
+      - name: Check the registry and review new versions
+        env:
+          HLREG_PR_AUTHOR_ID: ${{ github.event.pull_request.user.id }}
+          HLREG_PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          "$RUNNER_TEMP/hlreg" check --base "$BASE" --summary "$GITHUB_STEP_SUMMARY"
+
+  approvals:
+    # Green once a maintainer has added valid approvals for every version:
+    # the pull request is then ready to merge.
+    name: approvals present
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the base branch's tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .base-tool
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: .base-tool/go.mod
+          cache: false
+      - name: Build hlreg from the base branch
+        run: go -C .base-tool build -o "$RUNNER_TEMP/hlreg" ./cmd/hlreg
+      - name: Every version carries valid approvals
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          "$RUNNER_TEMP/hlreg" check --base "$BASE" --require-approvals
