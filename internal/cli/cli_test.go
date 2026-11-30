@@ -3,12 +3,15 @@ package cli
 import (
 	"bytes"
 	"errors"
+	"flag"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/metavert-io/hearthloom-embers/internal/check"
+	"github.com/metavert-io/hearthloom-embers/internal/fetch"
 	"github.com/metavert-io/hearthloom-embers/internal/fixture"
 	"github.com/metavert-io/hearthloom-embers/internal/registry"
 	"github.com/metavert-io/hearthloom-embers/internal/sig"
@@ -250,5 +253,92 @@ func TestParseDuration(t *testing.T) {
 		if _, err := parseDuration(bad); err == nil {
 			t.Errorf("%q accepted", bad)
 		}
+	}
+}
+
+func TestApproveJSONKeepsStdoutForTheJSON(t *testing.T) {
+	r := unapproved(t)
+	te := newEnv()
+	te.vars["APPROVAL_KEY"] = sig.EncodeSeed(r.Approval.Seed())
+	if err := runApprove(te.Env, []string{"notes-helper", "1.0.0", "--repo", r.Dir, "--offline", "--json"}); !errors.Is(err, ErrNoTTY) {
+		t.Fatalf("want ErrNoTTY, got %v", err)
+	}
+	if te.out.Len() != 0 {
+		t.Fatalf("stdout before the JSON: %q", te.out.String())
+	}
+	if !strings.Contains(te.errb.String(), "notes-helper 1.0.0") {
+		t.Fatal("the review wasn't shown on stderr")
+	}
+}
+
+// Approving a version again keeps its publish time, so a publisher key
+// retired since then still counts for it.
+func TestApprovingAgainKeepsThePublishTime(t *testing.T) {
+	r := fixture.New(t.TempDir())
+	r.AddEmber("notes-helper", "MIT")
+	rel := r.AddRelease("notes-helper", "1.0.0", nil, fixture.TextPackage("notes-helper", "1.0.0"))
+	r.Approve(rel, "text") // 30 minutes ago
+	first := sig.FormatTime(r.Now.Add(-30 * time.Minute))
+	// alice retires the key it was signed with, 10 minutes ago
+	alice := r.Alice
+	r.WriteJSON(registry.PublisherPath("alice"), registry.Publisher{Handle: "alice", DisplayName: "Alice",
+		Keys:        []registry.PublisherKey{{KeyID: sig.KeyID(sig.Public(fixture.Key("alice-2"))), Alg: "ed25519", PublicKey: sig.EncodePublicKey(sig.Public(fixture.Key("alice-2")))}},
+		RetiredKeys: []registry.PublisherKey{{KeyID: sig.KeyID(sig.Public(alice)), Alg: "ed25519", PublicKey: sig.EncodePublicKey(sig.Public(alice)), RetiredAt: sig.FormatTime(r.Now.Add(-10 * time.Minute))}},
+		Identity:    registry.Identity{GitHub: &registry.GitHubIdentity{ID: r.AliceGitHubID, Login: "alice"}}})
+	rep, err := check.Run(check.Options{RepoDir: r.Dir, Only: []string{"notes-helper@1.0.0"}, Packages: &fetch.Resolver{Dir: r.Packages, Offline: true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := rep.Version("notes-helper", "1.0.0")
+	af, err := approvalFile(rep, v, "public", "maintainer", r.Approval, r.Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if af.Countersign.ApprovedAt != first || af.Approvals[0].ApprovedAt != first {
+		t.Fatalf("approved again at %s / %s, first approved %s", af.Countersign.ApprovedAt, af.Approvals[0].ApprovedAt, first)
+	}
+	// with no approval to keep, a retired key publishes nothing new
+	v.Approvals = registry.ApprovalStatus{}
+	if _, err := approvalFile(rep, v, "public", "maintainer", r.Approval, r.Now); err == nil || !strings.Contains(err.Error(), "was retired at") {
+		t.Fatalf("a retired key approved now: %v", err)
+	}
+}
+
+func TestFlagsStopAtDoubleDash(t *testing.T) {
+	newFS := func() (*flag.FlagSet, *string, *bool) {
+		fs := flag.NewFlagSet("t", flag.ContinueOnError)
+		fs.SetOutput(&bytes.Buffer{})
+		return fs, fs.String("reason", "", ""), fs.Bool("json", false, "")
+	}
+	for _, c := range []struct {
+		args   []string
+		pos    string
+		reason string
+		json   bool
+	}{
+		{[]string{"a", "--json", "b"}, "a b", "", true},
+		{[]string{"a", "--", "--json", "-x"}, "a --json -x", "", false},
+		{[]string{"--", "a", "--reason", "r"}, "a --reason r", "", false},
+		{[]string{"--reason", "--", "a", "--json"}, "a", "--", true}, // -- as a flag's value
+		{[]string{"--reason=x", "a", "--", "b"}, "a b", "x", false},
+	} {
+		fs, reason, js := newFS()
+		pos, err := parse(fs, c.args)
+		if err != nil || strings.Join(pos, " ") != c.pos || *reason != c.reason || *js != c.json {
+			t.Errorf("%q: pos %q reason %q json %v err %v", c.args, pos, *reason, *js, err)
+		}
+	}
+}
+
+func TestRevokeRefusesAnUnreadableRemovalsList(t *testing.T) {
+	r := unapproved(t)
+	bad := []byte(`{"entries": [{"name": "old", "version": "*", "action": "blocked", "reason": "Kept.", "at": "2026-01-01T00:00:00Z"}], "entries": []}`)
+	r.Write(registry.RemovedFileName, bad)
+	te := newEnv()
+	if code := te.run("revoke", "notes-helper", "1.0.0", "--repo", r.Dir, "--action", "yanked", "--reason", "Test."); code == 0 {
+		t.Fatal("revoke rewrote a removals list it couldn't read")
+	}
+	if got, _ := os.ReadFile(filepath.Join(r.Dir, registry.RemovedFileName)); !bytes.Equal(got, bad) {
+		t.Fatal("removed.json was changed")
 	}
 }

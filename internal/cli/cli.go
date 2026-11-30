@@ -125,8 +125,44 @@ func newFlags(e *Env, name, synopsis, about string) *flag.FlagSet {
 	return fs
 }
 
-// parse parses flags and positional arguments in any order.
+// parse parses flags and positional arguments in any order. Everything
+// after a lone -- is positional, however it looks.
 func parse(fs *flag.FlagSet, args []string) ([]string, error) {
+	args, after := splitAtTerminator(fs, args)
+	pos, err := parseFlags(fs, args)
+	if err != nil {
+		return nil, err
+	}
+	return append(pos, after...), nil
+}
+
+// splitAtTerminator finds the -- that ends the flags, stepping over each
+// flag's value the way package flag reads it (a flag that takes a value
+// and has no = takes the next argument, even one spelled --).
+func splitAtTerminator(fs *flag.FlagSet, args []string) (before, after []string) {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--" {
+			return args[:i], args[i+1:]
+		}
+		if len(a) < 2 || a[0] != '-' {
+			continue
+		}
+		name := strings.TrimLeft(a, "-")
+		if strings.Contains(name, "=") {
+			continue
+		}
+		if f := fs.Lookup(name); f != nil {
+			if b, ok := f.Value.(interface{ IsBoolFlag() bool }); ok && b.IsBoolFlag() {
+				continue
+			}
+			i++ // its value
+		}
+	}
+	return args, nil
+}
+
+func parseFlags(fs *flag.FlagSet, args []string) ([]string, error) {
 	var pos []string
 	for {
 		if err := fs.Parse(args); err != nil {
@@ -138,9 +174,6 @@ func parse(fs *flag.FlagSet, args []string) ([]string, error) {
 		rest := fs.Args()
 		if len(rest) == 0 {
 			return pos, nil
-		}
-		if rest[0] == "--" {
-			return append(pos, rest[1:]...), nil
 		}
 		pos = append(pos, rest[0])
 		args = rest[1:]

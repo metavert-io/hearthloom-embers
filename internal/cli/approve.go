@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/metavert-io/hearthloom-embers/internal/check"
 	"github.com/metavert-io/hearthloom-embers/internal/jsonx"
@@ -112,10 +113,14 @@ argument and never printed. Run it through your secret store, e.g.
 	review.Version(&b, rep, v)
 	for _, p := range rep.Warnings() {
 		if strings.HasPrefix(p.File, "embers/"+name+"/") || p.File == registry.PublisherPath(v.Release.Publisher) {
-			fmt.Fprintf(&b, "- warning: `%s`: %s\n", p.File, p.Message)
+			fmt.Fprintf(&b, "- warning: `%s`: %s\n", strings.ReplaceAll(p.File, "`", "'"), p.Message)
 		}
 	}
-	fmt.Fprintln(e.Stdout, b.String())
+	reviewOut := e.Stdout
+	if *asJSON {
+		reviewOut = e.Stderr // stdout carries the JSON alone
+	}
+	fmt.Fprintln(reviewOut, b.String())
 
 	tty, err := openTTY(e.TTYPath)
 	if err != nil {
@@ -133,31 +138,9 @@ argument and never printed. Run it through your secret store, e.g.
 		return errors.New("not approved")
 	}
 
-	now := sig.FormatTime(e.Now())
-	af := registry.ApprovalFile{}
-	if v.ApprovalFile != nil {
-		af = *v.ApprovalFile
-	}
-	var kept []registry.Approval
-	for _, a := range af.Approvals {
-		if a.Audience != *audience {
-			kept = append(kept, a)
-		}
-	}
-	rel := v.Release
-	if *audience == "public" {
-		payload := sig.ApprovalV1Payload(rel.ArtifactSHA256, now, *approver)
-		af.Countersign = &registry.Countersign{Alg: sig.Alg, KeyID: keyID, Sig: sig.Sign(key, []byte(payload)), ApprovedAt: now, Operator: *approver}
-	}
-	ap := registry.Approval{Alg: sig.Alg, KeyID: keyID, Class: v.Package.Class, Audience: *audience, Reviewed: "human", ApprovedAt: now, Approver: *approver}
-	ap.Sig = sig.Sign(key, []byte(sig.ApprovalV2Payload(sig.V2{
-		Name: rel.Name, Version: rel.Version, SHA256: rel.ArtifactSHA256, Publisher: rel.Publisher,
-		PublisherKey: v.KeyFingerprint, Class: ap.Class, Audience: ap.Audience, Reviewed: ap.Reviewed,
-		ApprovedAt: ap.ApprovedAt, Approver: ap.Approver,
-	})))
-	af.Approvals = append(kept, ap)
-	if err := selfVerify(af, rel, v.KeyFingerprint, sig.Public(key)); err != nil {
-		return fmt.Errorf("the signatures just made don't verify (%v): nothing written", err)
+	af, err := approvalFile(rep, v, *audience, *approver, key, e.Now())
+	if err != nil {
+		return err
 	}
 	out, err := jsonx.Pretty(af)
 	if err != nil {
@@ -168,10 +151,69 @@ argument and never printed. Run it through your secret store, e.g.
 		return err
 	}
 	fmt.Fprintf(tty, "Approved. Wrote %s — commit it with the pull request.\n", registry.ApprovalPath(name, version))
+	if first := v.PublishedAt(); first != "" && *audience == "public" {
+		fmt.Fprintf(tty, "It keeps the time it was first approved, %s: that is when it was published.\n", first)
+	}
 	if *asJSON {
 		return printJSON(e.Stdout, map[string]any{"file": registry.ApprovalPath(name, version), "approval": af})
 	}
 	return nil
+}
+
+// approvalFile builds a version's approval.json: its approvals for other
+// audiences kept, this audience's replaced by one signed now with key.
+//
+// A version's publish time is its earliest public approval, and a retired
+// publisher key counts only for what was published before it retired. So
+// approving a version again (with a new counterSign key, say) keeps the
+// time it was first approved: dated now, it could move the version past
+// its key's retirement and unlist it. The result is checked against that
+// rule before it is returned.
+func approvalFile(rep *check.Report, v *check.Version, audience, approver string, key ed25519.PrivateKey, now time.Time) (registry.ApprovalFile, error) {
+	at := sig.FormatTime(now)
+	if audience == "public" {
+		if first := v.PublishedAt(); first != "" {
+			at = first
+		}
+	}
+	af := registry.ApprovalFile{}
+	if v.ApprovalFile != nil {
+		af = *v.ApprovalFile
+	}
+	var kept []registry.Approval
+	for _, a := range af.Approvals {
+		if a.Audience != audience {
+			kept = append(kept, a)
+		}
+	}
+	keyID := sig.KeyID(sig.Public(key))
+	rel := v.Release
+	if audience == "public" {
+		payload := sig.ApprovalV1Payload(rel.ArtifactSHA256, at, approver)
+		af.Countersign = &registry.Countersign{Alg: sig.Alg, KeyID: keyID, Sig: sig.Sign(key, []byte(payload)), ApprovedAt: at, Operator: approver}
+	}
+	ap := registry.Approval{Alg: sig.Alg, KeyID: keyID, Class: v.Package.Class, Audience: audience, Reviewed: "human", ApprovedAt: at, Approver: approver}
+	ap.Sig = sig.Sign(key, []byte(sig.ApprovalV2Payload(sig.V2{
+		Name: rel.Name, Version: rel.Version, SHA256: rel.ArtifactSHA256, Publisher: rel.Publisher,
+		PublisherKey: v.KeyFingerprint, Class: ap.Class, Audience: ap.Audience, Reviewed: ap.Reviewed,
+		ApprovedAt: ap.ApprovedAt, Approver: ap.Approver,
+	})))
+	af.Approvals = append(kept, ap)
+	if err := selfVerify(af, rel, v.KeyFingerprint, sig.Public(key)); err != nil {
+		return af, fmt.Errorf("the signatures just made don't verify (%v): nothing written", err)
+	}
+	if audience == "public" {
+		if k, _, retired, _, _ := registry.PublisherKeyFor(rep.Head.Publishers[rel.Publisher], rel.Signature.KeyID); retired {
+			published, err := sig.ParseTime(at)
+			if err != nil {
+				return af, err
+			}
+			if why := registry.RetiredBefore(k, published); why != "" {
+				return af, fmt.Errorf("%s: nothing written", why)
+			}
+		}
+	}
+	return af, nil
 }
 
 // blockingProblems are the errors that stop an approval: anything about

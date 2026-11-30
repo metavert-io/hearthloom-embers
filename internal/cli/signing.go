@@ -108,6 +108,13 @@ and no longer listed at all. Sign the change with hlreg revocations sign.`)
 		return err
 	}
 	r := registry.Parse(tree)
+	r.ValidateRemoved()
+	for _, p := range r.Problems {
+		// rewriting a removals list that didn't read would drop every entry it holds
+		if !p.Warning && p.File == registry.RemovedFileName {
+			return fmt.Errorf("%s: %s (fix it first: nothing written)", p.File, p.Message)
+		}
+	}
 	e2, ok := r.Embers[name]
 	if !ok {
 		return fmt.Errorf("there's no ember %q", name)
