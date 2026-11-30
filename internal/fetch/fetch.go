@@ -7,10 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
+	"syscall"
 	"time"
 
 	"github.com/metavert-io/hearthloom-embers/internal/sig"
@@ -93,19 +96,78 @@ func check(b []byte, sha string, size int64) error {
 	return nil
 }
 
+// fetchable says whether an address may be fetched: https, or (in tests)
+// plain http on this machine.
+func (r *Resolver) fetchable(u *url.URL) error {
+	loopback := u.Scheme == "http" && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost")
+	if u.Scheme != "https" && !(loopback && r.AllowLoopbackHTTP) {
+		return errors.New("only https addresses are fetched")
+	}
+	return nil
+}
+
+// cgnat is 100.64.0.0/10, the shared address space (a tailnet's too).
+var cgnat = netip.MustParsePrefix("100.64.0.0/10")
+
+// publicAddress refuses a connection to anything but a public address:
+// a source.url (or where it redirects) must never reach the machine
+// running the check, its network or a cloud's metadata service. It runs
+// on the address actually dialled, after DNS, so a name that resolves
+// to a private address is refused too.
+func (r *Resolver) publicAddress(network, address string, _ syscall.RawConn) error {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return err
+	}
+	ip, err := netip.ParseAddr(host)
+	if err != nil {
+		return fmt.Errorf("%s isn't an address", host)
+	}
+	ip = ip.Unmap()
+	switch {
+	case ip.IsLoopback() && r.AllowLoopbackHTTP:
+		return nil
+	case ip.IsLoopback(), ip.IsPrivate(), ip.IsLinkLocalUnicast(), ip.IsLinkLocalMulticast(),
+		ip.IsInterfaceLocalMulticast(), ip.IsMulticast(), ip.IsUnspecified(), cgnat.Contains(ip):
+		return fmt.Errorf("%s isn't a public address; packages are fetched only from the internet", ip)
+	}
+	return nil
+}
+
+func (r *Resolver) client() *http.Client {
+	if r.Client != nil {
+		return r.Client
+	}
+	dialer := &net.Dialer{Timeout: 30 * time.Second, Control: r.publicAddress}
+	return &http.Client{
+		Timeout: 5 * time.Minute,
+		Transport: &http.Transport{
+			Proxy:               nil, // straight to the address checked above
+			DialContext:         dialer.DialContext,
+			TLSHandshakeTimeout: 30 * time.Second,
+			ForceAttemptHTTP2:   true,
+		},
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return errors.New("more than 5 redirects")
+			}
+			if err := r.fetchable(req.URL); err != nil {
+				return fmt.Errorf("redirected to %s: %v", req.URL.Redacted(), err)
+			}
+			return nil
+		},
+	}
+}
+
 func (r *Resolver) download(raw string) ([]byte, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
 		return nil, err
 	}
-	loopback := u.Scheme == "http" && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost")
-	if u.Scheme != "https" && !(loopback && r.AllowLoopbackHTTP) {
-		return nil, errors.New("only https addresses are fetched")
+	if err := r.fetchable(u); err != nil {
+		return nil, err
 	}
-	c := r.Client
-	if c == nil {
-		c = &http.Client{Timeout: 5 * time.Minute}
-	}
+	c := r.client()
 	req, err := http.NewRequest(http.MethodGet, raw, nil)
 	if err != nil {
 		return nil, err

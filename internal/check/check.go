@@ -32,9 +32,14 @@ type Options struct {
 	Only             []string // name@version: inspect and review just these (approve)
 	RequireApprovals bool     // every listed version must carry valid approvals
 	SkipPackages     bool     // inspect no package (hlreg fetch, which is about to download them)
-	AuthorID         int64    // the pull request author's GitHub numeric id
-	AuthorLogin      string
-	AuthorCreatedAt  string // RFC 3339, when GitHub says the account was made
+	// UnlistMissing makes a package that can't be got unlist its version
+	// (a warning) instead of failing the check: for deploy, where each
+	// package was inspected by its pull request's check and one source
+	// going away must not stop the rest of the site or its daily re-sign.
+	UnlistMissing   bool
+	AuthorID        int64 // the pull request author's GitHub numeric id
+	AuthorLogin     string
+	AuthorCreatedAt string // RFC 3339, when GitHub says the account was made
 }
 
 // Version is what the check learned about one version.
@@ -634,7 +639,11 @@ func (c *checker) inspect(v *Version, cfg registry.Config) {
 	b, from, err := c.opts.Packages.Get(rel.ArtifactSHA256, rel.ArtifactSize, rel.Source.URL)
 	if err != nil {
 		v.PackageErr = err.Error()
-		c.errf(relPath, "package: %v", err)
+		if c.opts.UnlistMissing {
+			c.warnf(relPath, "package: %v (not listed until it can be fetched)", err)
+		} else {
+			c.errf(relPath, "package: %v", err)
+		}
 		return
 	}
 	v.PackageFrom = from

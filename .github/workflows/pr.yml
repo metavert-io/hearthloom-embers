@@ -31,6 +31,13 @@ jobs:
           go-version-file: .base-tool/go.mod
           cache: false
       - name: Build hlreg from the base branch
+        # .base-tool sits inside the pull request's tree: without GOWORK=off
+        # a go.work the pull request adds would steer the build (godebug,
+        # toolchain), and GOTOOLCHAIN=local keeps the Go setup-go installed.
+        env:
+          GOWORK: "off"
+          GOTOOLCHAIN: local
+          GOFLAGS: ""
         run: go -C .base-tool build -o "$RUNNER_TEMP/hlreg" ./cmd/hlreg
       - name: Look up the author's account age
         env:
@@ -69,6 +76,13 @@ jobs:
           go-version-file: .base-tool/go.mod
           cache: false
       - name: Build hlreg from the base branch
+        # .base-tool sits inside the pull request's tree: without GOWORK=off
+        # a go.work the pull request adds would steer the build (godebug,
+        # toolchain), and GOTOOLCHAIN=local keeps the Go setup-go installed.
+        env:
+          GOWORK: "off"
+          GOTOOLCHAIN: local
+          GOFLAGS: ""
         run: go -C .base-tool build -o "$RUNNER_TEMP/hlreg" ./cmd/hlreg
       - name: Every version carries valid approvals
         env:

@@ -9,6 +9,7 @@ import (
 
 	"github.com/metavert-io/hearthloom-embers/internal/check"
 	"github.com/metavert-io/hearthloom-embers/internal/fetch"
+	"github.com/metavert-io/hearthloom-embers/internal/registry"
 	"github.com/metavert-io/hearthloom-embers/internal/review"
 	"github.com/metavert-io/hearthloom-embers/internal/site"
 )
@@ -39,6 +40,7 @@ Exits 1 when anything is wrong.`)
 	offline := fs.Bool("offline", false, "never fetch; use only --packages")
 	all := fs.Bool("all", false, "inspect and review every version's package, not only new and changed ones")
 	require := fs.Bool("require-approvals", false, "every listed version must carry valid v1 and v2 approvals")
+	unlistMissing := fs.Bool("unlist-missing", false, "a package that can't be got unlists its version (a warning), for deploy")
 	summary := fs.String("summary", "", "append the Markdown review to this file (e.g. $GITHUB_STEP_SUMMARY)")
 	limit := fs.Int("summary-limit", 1000000, "cut the summary at this many bytes")
 	asJSON := fs.Bool("json", false, "print the result as JSON")
@@ -46,7 +48,7 @@ Exits 1 when anything is wrong.`)
 		return err
 	}
 	opts := check.Options{
-		RepoDir: *repo, BaseRev: *base, InspectAll: *all, RequireApprovals: *require,
+		RepoDir: *repo, BaseRev: *base, InspectAll: *all, RequireApprovals: *require, UnlistMissing: *unlistMissing,
 		AuthorLogin: e.Getenv("HLREG_PR_AUTHOR_LOGIN"), AuthorCreatedAt: e.Getenv("HLREG_PR_AUTHOR_CREATED_AT"),
 	}
 	if id := strings.TrimSpace(e.Getenv("HLREG_PR_AUTHOR_ID")); id != "" {
@@ -165,9 +167,13 @@ func nonNilProblems[T any](s []T) []T {
 
 func runFetch(e *Env, args []string) error {
 	fs := newFlags(e, "fetch", "fetch --packages <dir> [flags]", `
-Downloads the package of every release that the package folder lacks,
-from its source.url, checks its sha256 and size, and saves it as
-<sha256>.zip. Prints the files it added (one per line, or --json).`)
+Downloads the package of every listable version (signed, approved, not
+blocked) that the package folder lacks, from its source.url or else the
+registry's own /packages/, checks its sha256 and size, and saves it as
+<sha256>.zip. Prints the files it added (one per line, or --json). A
+package that can't be got is reported on stderr and skipped: hlreg check
+--unlist-missing and hlreg build --unlist-missing then leave its version
+out, so one source going away doesn't stop the rest of the site.`)
 	repo := fs.String("repo", ".", "the registry repository")
 	packages := fs.String("packages", "", "the package folder (required)")
 	asJSON := fs.Bool("json", false, "print the added files as JSON")
@@ -182,23 +188,33 @@ from its source.url, checks its sha256 and size, and saves it as
 		return err
 	}
 	r := &fetch.Resolver{Dir: *packages}
+	if registry.HTTPSURL(rep.Head.Config.URL) == nil {
+		r.SiteURL = rep.Head.Config.URL // a package published before is also at <url>/packages/
+	}
 	added := []string{}
+	type failure struct {
+		Version string `json:"version"`
+		Error   string `json:"error"`
+	}
+	failed := []failure{}
 	for _, v := range rep.Versions {
 		sha := v.Release.ArtifactSHA256
 		if _, err := os.Stat(filepath.Join(*packages, sha+".zip")); err == nil {
 			continue
 		}
-		if v.Removal != nil && v.Removal.Action == "blocked" {
-			continue // never listed again, so never served
+		if !v.Listable {
+			continue // unsigned, unapproved or blocked: never served, so never fetched
 		}
 		if _, _, err := r.Get(sha, v.Release.ArtifactSize, v.Release.Source.URL); err != nil {
-			return fmt.Errorf("%s %s: %v", v.Name, v.Version, err)
+			failed = append(failed, failure{v.Key(), err.Error()})
+			fmt.Fprintf(e.Stderr, "couldn't fetch %s %s (it won't be listed until it can be): %v\n", v.Name, v.Version, err)
+			continue
 		}
 		added = append(added, sha+".zip")
 		fmt.Fprintf(e.Stderr, "fetched %s %s → %s.zip\n", v.Name, v.Version, sha)
 	}
 	if *asJSON {
-		return printJSON(e.Stdout, map[string]any{"added": added})
+		return printJSON(e.Stdout, map[string]any{"added": added, "failed": failed})
 	}
 	for _, a := range added {
 		fmt.Fprintln(e.Stdout, a)
@@ -212,20 +228,22 @@ Writes the static site: .nojekyll, CNAME, /.well-known/hearth-registry,
 the read API under registry/v1/ (index, embers/<name>/index.html holding
 JSON, embers/<name>/<version>, publishers/<handle>, keys.json,
 revocations.json), packages/<sha256>.zip and the pages people read.
-Every package must be in --packages. Only versions with valid v1 and v2
+Every package must be in --packages (with --unlist-missing, a version
+whose package isn't is left out). Only versions with valid v1 and v2
 approvals are listed. Refuses to build from a registry that doesn't check.
 Sign the snapshot afterwards with hlreg snapshot.`)
 	repo := fs.String("repo", ".", "the registry repository")
 	out := fs.String("out", "", "the folder to write the site to (required; empty, or built by hlreg before)")
 	packages := fs.String("packages", "", "folder holding every listed version's <sha256>.zip (required)")
 	asJSON := fs.Bool("json", false, "print what was listed as JSON")
+	unlistMissing := fs.Bool("unlist-missing", false, "leave out a version whose package isn't in --packages (a warning), for deploy")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
 	if *out == "" || *packages == "" {
 		return usageErr("--out and --packages are required")
 	}
-	m, err := site.Load(check.Options{RepoDir: *repo, Packages: &fetch.Resolver{Dir: *packages, Offline: true}})
+	m, err := site.Load(check.Options{RepoDir: *repo, Packages: &fetch.Resolver{Dir: *packages, Offline: true}, UnlistMissing: *unlistMissing})
 	if err != nil {
 		return err
 	}

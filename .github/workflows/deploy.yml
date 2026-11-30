@@ -45,13 +45,16 @@ jobs:
               gh release download packages --dir packages --pattern '*.zip'
             fi
           fi
+      # A package that can't be fetched (its source went away) leaves its
+      # version unlisted, with a warning in the summary, rather than
+      # stopping the whole site and the daily snapshot re-sign.
       - name: Fetch new packages from their source
         run: |
           "$RUNNER_TEMP/hlreg" fetch --packages packages > new-packages.txt
           cat new-packages.txt
       - name: Check, with approvals required
         run: |
-          "$RUNNER_TEMP/hlreg" check --require-approvals --all --offline --packages packages --summary "$GITHUB_STEP_SUMMARY"
+          "$RUNNER_TEMP/hlreg" check --require-approvals --all --offline --unlist-missing --packages packages --summary "$GITHUB_STEP_SUMMARY"
       - name: Add new packages to the packages release (never replacing one)
         run: |
           if [ ! -s new-packages.txt ]; then echo "No new packages."; exit 0; fi
@@ -65,7 +68,7 @@ jobs:
           done < new-packages.txt
       - name: Build the site
         run: |
-          "$RUNNER_TEMP/hlreg" build --out _site --packages packages
+          "$RUNNER_TEMP/hlreg" build --out _site --packages packages --unlist-missing
       - name: Sign the snapshot
         env:
           SNAPSHOT_KEY: ${{ secrets.SNAPSHOT_KEY }}

@@ -423,3 +423,21 @@ func TestRegistryURLHasNoTrailingSlash(t *testing.T) {
 	r.WriteJSON(registry.ConfigFile, cfg)
 	wantError(t, run(t, r, check.Options{}), "no trailing slash")
 }
+
+// Deploy leaves out a version whose package can't be got, rather than
+// stopping the whole site; a pull request's check still fails on it.
+func TestUnlistMissingPackage(t *testing.T) {
+	r, _ := base(t)
+	rel := r.AddRelease("notes-helper", "1.1.0", nil, fixture.TextPackage("notes-helper", "1.1.0"))
+	r.Approve(rel, "text")
+	os.Remove(filepath.Join(r.Packages, rel.ArtifactSHA256+".zip"))
+	wantError(t, run(t, r, check.Options{InspectAll: true, RequireApprovals: true}), "package: package")
+	rep := run(t, r, check.Options{InspectAll: true, RequireApprovals: true, UnlistMissing: true})
+	wantClean(t, rep)
+	if v := rep.Version("notes-helper", "1.1.0"); v.Listable || v.PackageErr == "" {
+		t.Fatalf("listed without its package: %+v", v)
+	}
+	if v := rep.Version("notes-helper", "1.0.0"); !v.Listable {
+		t.Fatal("the other version was unlisted too")
+	}
+}

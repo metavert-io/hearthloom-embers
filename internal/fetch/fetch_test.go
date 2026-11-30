@@ -20,6 +20,10 @@ func TestResolver(t *testing.T) {
 			w.Write(body)
 		case "/evil.zip":
 			w.Write([]byte("other bytes"))
+		case "/to-http":
+			http.Redirect(w, r, "http://example.com/good.zip", http.StatusFound)
+		case "/to-good":
+			http.Redirect(w, r, "/good.zip", http.StatusFound)
 		default:
 			http.NotFound(w, r)
 		}
@@ -50,5 +54,31 @@ func TestResolver(t *testing.T) {
 	}
 	if _, _, err := (&Resolver{Offline: true}).Get(sha, 0, srv.URL+"/good.zip"); err == nil {
 		t.Fatal("offline fetched")
+	}
+	// a redirect is held to the same rule as the address it started from
+	fresh := &Resolver{AllowLoopbackHTTP: true}
+	if _, _, err := fresh.Get(sha, 0, srv.URL+"/to-good"); err != nil {
+		t.Fatalf("a redirect within the rules: %v", err)
+	}
+	if _, _, err := fresh.Get(sha, 0, srv.URL+"/to-http"); err == nil || !strings.Contains(err.Error(), "redirected to http://example.com") {
+		t.Fatalf("redirect to plain http followed: %v", err)
+	}
+}
+
+func TestOnlyPublicAddresses(t *testing.T) {
+	r := &Resolver{}
+	for _, a := range []string{"127.0.0.1:443", "[::1]:443", "10.1.2.3:443", "192.168.1.10:443", "172.16.0.1:443",
+		"169.254.169.254:443", "100.101.102.103:443", "0.0.0.0:443", "[fd00::1]:443", "[fe80::1]:443", "[::ffff:10.0.0.1]:443"} {
+		if err := r.publicAddress("tcp", a, nil); err == nil {
+			t.Errorf("%s allowed", a)
+		}
+	}
+	for _, a := range []string{"140.82.112.3:443", "[2606:50c0:8000::153]:443"} {
+		if err := r.publicAddress("tcp", a, nil); err != nil {
+			t.Errorf("%s refused: %v", a, err)
+		}
+	}
+	if err := (&Resolver{AllowLoopbackHTTP: true}).publicAddress("tcp", "127.0.0.1:80", nil); err != nil {
+		t.Errorf("tests' loopback: %v", err)
 	}
 }

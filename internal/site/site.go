@@ -198,8 +198,11 @@ func Load(opts check.Options) (*Model, error) {
 		for _, v := range byName[name] {
 			if !v.Listable {
 				why := "not approved"
-				if v.Removal != nil && v.Removal.Action == "blocked" {
+				switch {
+				case v.Removal != nil && v.Removal.Action == "blocked":
 					why = "blocked"
+				case v.PackageErr != "":
+					why = "its package couldn't be fetched"
 				}
 				m.Unlisted = append(m.Unlisted, fmt.Sprintf("%s@%s (%s)", v.Name, v.Version, why))
 				continue
