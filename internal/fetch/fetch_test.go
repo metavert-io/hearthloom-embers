@@ -81,4 +81,8 @@ func TestOnlyPublicAddresses(t *testing.T) {
 	if err := (&Resolver{AllowLoopbackHTTP: true}).publicAddress("tcp", "127.0.0.1:80", nil); err != nil {
 		t.Errorf("tests' loopback: %v", err)
 	}
+	// one client per resolver, holding no connection open between downloads
+	if c := r.client(); c != r.client() || !c.Transport.(*http.Transport).DisableKeepAlives {
+		t.Error("a new client per download, or one that keeps connections open")
+	}
 }

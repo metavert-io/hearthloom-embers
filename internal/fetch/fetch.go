@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sync"
 	"syscall"
 	"time"
 
@@ -30,6 +31,9 @@ type Resolver struct {
 	// AllowLoopbackHTTP lets tests serve packages from http://127.0.0.1.
 	AllowLoopbackHTTP bool
 	Client            *http.Client
+
+	once sync.Once
+	http *http.Client
 }
 
 // Get returns a package's bytes and where they came from.
@@ -134,10 +138,18 @@ func (r *Resolver) publicAddress(network, address string, _ syscall.RawConn) err
 	return nil
 }
 
+// client is the resolver's one HTTP client (made on first use). Each
+// package is fetched once from wherever its release says, so connections
+// aren't kept open between downloads.
 func (r *Resolver) client() *http.Client {
 	if r.Client != nil {
 		return r.Client
 	}
+	r.once.Do(func() { r.http = r.newClient() })
+	return r.http
+}
+
+func (r *Resolver) newClient() *http.Client {
 	dialer := &net.Dialer{Timeout: 30 * time.Second, Control: r.publicAddress}
 	return &http.Client{
 		Timeout: 5 * time.Minute,
@@ -146,6 +158,7 @@ func (r *Resolver) client() *http.Client {
 			DialContext:         dialer.DialContext,
 			TLSHandshakeTimeout: 30 * time.Second,
 			ForceAttemptHTTP2:   true,
+			DisableKeepAlives:   true,
 		},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {

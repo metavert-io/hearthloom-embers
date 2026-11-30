@@ -151,8 +151,8 @@ argument and never printed. Run it through your secret store, e.g.
 		return err
 	}
 	fmt.Fprintf(tty, "Approved. Wrote %s — commit it with the pull request.\n", registry.ApprovalPath(name, version))
-	if first := v.PublishedAt(); first != "" && *audience == "public" {
-		fmt.Fprintf(tty, "It keeps the time it was first approved, %s: that is when it was published.\n", first)
+	if kept := af.Approvals[len(af.Approvals)-1].ApprovedAt; *audience == "public" && kept != sig.FormatTime(e.Now()) {
+		fmt.Fprintf(tty, "It keeps the time it was first approved, %s: that is when it was published.\n", kept)
 	}
 	if *asJSON {
 		return printJSON(e.Stdout, map[string]any{"file": registry.ApprovalPath(name, version), "approval": af})
@@ -172,8 +172,10 @@ argument and never printed. Run it through your secret store, e.g.
 func approvalFile(rep *check.Report, v *check.Version, audience, approver string, key ed25519.PrivateKey, now time.Time) (registry.ApprovalFile, error) {
 	at := sig.FormatTime(now)
 	if audience == "public" {
-		if first := v.PublishedAt(); first != "" {
-			at = first
+		// only a time that reads and isn't in the future: one the check
+		// refuses would be refused again
+		if first, err := sig.ParseTime(v.PublishedAt()); err == nil && !first.After(now) {
+			at = sig.FormatTime(first)
 		}
 	}
 	af := registry.ApprovalFile{}

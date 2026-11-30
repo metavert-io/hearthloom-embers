@@ -297,6 +297,13 @@ func TestApprovingAgainKeepsThePublishTime(t *testing.T) {
 	if af.Countersign.ApprovedAt != first || af.Approvals[0].ApprovedAt != first {
 		t.Fatalf("approved again at %s / %s, first approved %s", af.Countersign.ApprovedAt, af.Approvals[0].ApprovedAt, first)
 	}
+	// a first approval dated in the future isn't kept: approved now instead
+	future := v.Approvals.Public[0]
+	future.ApprovedAt = "2099-01-01T00:00:00Z"
+	v.Approvals.Public = []registry.Approval{future}
+	if af, err := approvalFile(rep, v, "public", "maintainer", r.Approval, r.Now.Add(-20*time.Minute)); err != nil || af.Approvals[0].ApprovedAt != sig.FormatTime(r.Now.Add(-20*time.Minute)) {
+		t.Fatalf("kept a future time: %v %+v", err, af.Approvals)
+	}
 	// with no approval to keep, a retired key publishes nothing new
 	v.Approvals = registry.ApprovalStatus{}
 	if _, err := approvalFile(rep, v, "public", "maintainer", r.Approval, r.Now); err == nil || !strings.Contains(err.Error(), "was retired at") {
