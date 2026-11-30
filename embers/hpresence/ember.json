@@ -1,0 +1,14 @@
+{
+  "name": "hpresence",
+  "displayName": "hpresence",
+  "description": "Records which app is frontmost, whether you're idle and, only in browsers you choose, each site's domain (never its path or title), as daily totals per Mac; no screenshots, audio or keystrokes.",
+  "publisher": "jon",
+  "homepage": "https://github.com/metavert-io/hpresence",
+  "sourceUrl": "https://github.com/metavert-io/hpresence",
+  "tags": [
+    "presence",
+    "screen-time",
+    "macos"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,17 @@
+{
+  "handle": "jon",
+  "displayName": "Jon (Metavert)",
+  "keys": [
+    {
+      "keyId": "ed25519:oVUI4pcw-jpCHGEyXl_j",
+      "alg": "ed25519",
+      "publicKey": "rxjk3KtJ08wf/BXikz8gGZaXqoo7mbKvcnVM4PWm/JE="
+    }
+  ],
+  "identity": {
+    "github": {
+      "id": 24194539,
+      "login": "jonradoff"
+    }
+  }
+}

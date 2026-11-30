@@ -1,0 +1,23 @@
+{
+  "name": "htesla",
+  "version": "0.2.2",
+  "protocol": 1,
+  "scopes": [
+    "ingest",
+    "notify"
+  ],
+  "publisher": "jon",
+  "artifactSha256": "1a62c37cfa942d9f3eb26c6e05fd3ff858b69d0e62eddb102d57696bb0955df1",
+  "artifactSize": 17895133,
+  "signature": {
+    "alg": "ed25519",
+    "keyId": "ed25519:oVUI4pcw-jpCHGEyXl_j",
+    "sig": "DIFag9qfOs8BsUyJ/cAou7ry816sU5jJrJHZVukyA9BtYxSGcmJNN7Nm0A8LmeA9AY3UxIz0wFloe/0Ab4zkAQ=="
+  },
+  "publishedAt": "2026-11-03T11:51:58Z",
+  "source": {
+    "repository": "https://github.com/metavert-io/htesla",
+    "commit": "e29ce6223f8509354df1046db8871b0048a49d0b",
+    "url": "https://hearthlaunch.com/registry/v1/embers/htesla/0.2.2/download"
+  }
+}

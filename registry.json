@@ -1,0 +1,18 @@
+{
+  "registry": "hearthloom-public",
+  "url": "https://hearthloom.metavert.io",
+  "source": "https://github.com/metavert-io/hearthloom-embers",
+  "project": "https://github.com/metavert-io/hearthloom",
+  "hosted": "https://hearthlaunch.com",
+  "rootKeys": [],
+  "counterSignKeyId": "",
+  "codePublishers": [
+    "jon"
+  ],
+  "maintainers": [
+    {
+      "id": 24194539,
+      "login": "jonradoff"
+    }
+  ]
+}

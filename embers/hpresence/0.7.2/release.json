@@ -1,0 +1,22 @@
+{
+  "name": "hpresence",
+  "version": "0.7.2",
+  "protocol": 1,
+  "scopes": [
+    "ingest"
+  ],
+  "publisher": "jon",
+  "artifactSha256": "3b3483e1ecd186e852cc233e096d2eb9a2f0786c467c017a735160b7356ef3d3",
+  "artifactSize": 272033,
+  "signature": {
+    "alg": "ed25519",
+    "keyId": "ed25519:oVUI4pcw-jpCHGEyXl_j",
+    "sig": "vFfSuJbyU3fs0ky+irPtGPG5szEVA0o+jgyVvrZokhvFAGmyy4qlHb9wButmvEWXC4cBZIYR2OICFwvDVc2yDw=="
+  },
+  "publishedAt": "2026-11-03T11:51:53Z",
+  "source": {
+    "repository": "https://github.com/metavert-io/hpresence",
+    "commit": "b3185fbf63d2a5785508b97dd423e0928085d076",
+    "url": "https://hearthlaunch.com/registry/v1/embers/hpresence/0.7.2/download"
+  }
+}

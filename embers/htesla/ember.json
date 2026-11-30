@@ -1,0 +1,14 @@
+{
+  "name": "htesla",
+  "displayName": "htesla",
+  "description": "Reads your Tesla's driving, location, charging and software data from Tesla's servers and the car's own data stream; read-only, it can't unlock, drive or command the car. Not affiliated with Tesla, Inc.",
+  "publisher": "jon",
+  "homepage": "https://github.com/metavert-io/htesla",
+  "sourceUrl": "https://github.com/metavert-io/htesla",
+  "tags": [
+    "tesla",
+    "car",
+    "driving"
+  ],
+  "license": "MIT"
+}
