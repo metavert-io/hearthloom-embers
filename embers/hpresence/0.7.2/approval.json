@@ -1,0 +1,21 @@
+{
+  "countersign": {
+    "alg": "ed25519",
+    "keyId": "ed25519:mWyPivhC_adFGUaCGY-A",
+    "sig": "QmYlzDT54rRElyt2b+VK6Hn1IX1bZJ6pvtgHqyzhcxguhXrZM65YSBtcIAcIH+maBw2o6UcRDviR8MKujWsXAQ==",
+    "approvedAt": "2026-12-01T00:28:41Z",
+    "operator": "jon"
+  },
+  "approvals": [
+    {
+      "alg": "ed25519",
+      "keyId": "ed25519:mWyPivhC_adFGUaCGY-A",
+      "sig": "/1eX82bDoAAOtj3fGFF03MsMYZg1UqiZ7pVafb3l9DMm5OQ0MlyvwHToK6ZTtLawnhrm22m3ZXOJoR5iVddHCA==",
+      "class": "code",
+      "audience": "public",
+      "reviewed": "human",
+      "approvedAt": "2026-12-01T00:28:41Z",
+      "approver": "jon"
+    }
+  ]
+}

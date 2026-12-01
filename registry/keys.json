@@ -1,0 +1,9 @@
+{
+  "payload": "{\"type\":\"hearth-registry-keys.v1\",\"registry\":\"https://hearthloom.metavert.io\",\"version\":1,\"issuedAt\":\"2026-12-01T00:18:31Z\",\"expires\":\"2027-12-01T00:18:31Z\",\"root\":[{\"keyId\":\"ed25519:Li8uJSLIG12EggLOeOJG\",\"publicKey\":\"Ve3DuL5GyjZtgSfAjac38G0B4O6JzUjEVwdszWQSDnA=\"}],\"approval\":[{\"keyId\":\"ed25519:mWyPivhC_adFGUaCGY-A\",\"publicKey\":\"TzBUfz04Ataf3eBwgCudWvDryE5PfXfRoDVNSIQRZto=\"}],\"snapshot\":[{\"keyId\":\"ed25519:L9YVWnUBftXABa5VkT8g\",\"publicKey\":\"QDhBut05oyYmK6t0qwsZU80gF60vglkIFPvXNUd7MnM=\"}]}",
+  "signatures": [
+    {
+      "keyId": "ed25519:Li8uJSLIG12EggLOeOJG",
+      "sig": "fT1LWzQeuQxYQfpEfLSnvw29PFaLVD/R3M4MVFarZ6kNn1/sCddSQeTS6h/yj4+I2UOgchZYtDDrkunZEE6dCw=="
+    }
+  ]
+}

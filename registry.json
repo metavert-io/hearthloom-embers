@@ -4,8 +4,13 @@
   "source": "https://github.com/metavert-io/hearthloom-embers",
   "project": "https://github.com/metavert-io/hearthloom",
   "hosted": "https://hearthlaunch.com",
-  "rootKeys": [],
-  "counterSignKeyId": "",
+  "rootKeys": [
+    {
+      "keyId": "ed25519:Li8uJSLIG12EggLOeOJG",
+      "publicKey": "Ve3DuL5GyjZtgSfAjac38G0B4O6JzUjEVwdszWQSDnA="
+    }
+  ],
+  "counterSignKeyId": "ed25519:mWyPivhC_adFGUaCGY-A",
   "codePublishers": [
     "jon"
   ],

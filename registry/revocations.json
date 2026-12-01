@@ -1,0 +1,9 @@
+{
+  "payload": "{\"type\":\"hearth-registry-revocations.v1\",\"registry\":\"https://hearthloom.metavert.io\",\"version\":1,\"issuedAt\":\"2026-12-01T00:18:31Z\",\"entries\":[],\"revokedKeys\":[]}",
+  "signatures": [
+    {
+      "keyId": "ed25519:mWyPivhC_adFGUaCGY-A",
+      "sig": "N0xukYMlBy/MgORp4qPmlta/SN/2RgVUfGPJufRx9stBj6VWRdiPFgO61ph74Ub+EHl5wiHde59w8b3/sOSqAA=="
+    }
+  ]
+}
